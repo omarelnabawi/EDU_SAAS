@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from dataclasses import dataclass
@@ -40,6 +41,30 @@ class TutorProvider(Protocol):
 
 _JSON_OBJECT = re.compile(r"\{.*\}", re.DOTALL)
 
+MAX_BACKOFF_SECONDS = 8.0
+
+
+def _is_retryable(exc: Exception) -> bool:
+    """Only transient failures are retried: HTTP 429, HTTP 5xx, and timeouts."""
+    if isinstance(exc, httpx.TimeoutException):
+        return True
+    if isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code
+        return status == 429 or 500 <= status <= 599
+    return False
+
+
+def _retry_delay(exc: Exception, attempt: int, base: float) -> float:
+    """Exponential backoff, honouring a numeric Retry-After on 429; always capped."""
+    delay = base * (2**attempt)
+    if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
+        retry_after = exc.response.headers.get("Retry-After", "")
+        try:
+            delay = max(delay, float(retry_after))
+        except ValueError:
+            pass
+    return min(delay, MAX_BACKOFF_SECONDS)
+
 
 def _parse_reply(raw: str) -> TutorReply:
     text = raw.strip()
@@ -70,26 +95,48 @@ class OpenAICompatibleProvider:
     """Works for OpenAI, Groq, and any OpenAI-compatible endpoint."""
 
     def __init__(
-        self, *, name: str, base_url: str, api_key: str, model: str, timeout: float
+        self,
+        *,
+        name: str,
+        base_url: str,
+        api_key: str,
+        model: str,
+        timeout: float,
+        max_retries: int = 2,
+        retry_backoff_seconds: float = 0.5,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.name = name
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
         self.timeout = timeout
+        self.max_retries = max_retries
+        self.retry_backoff_seconds = retry_backoff_seconds
+        self._transport = transport
 
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
 
     async def _chat(self, messages: list[dict], *, temperature: float = 0.2) -> str:
         payload = {"model": self.model, "messages": messages, "temperature": temperature}
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
-            response = await client.post(
-                f"{self.base_url}/chat/completions", headers=self._headers(), json=payload
-            )
-            response.raise_for_status()
-            data = response.json()
-        return str(data["choices"][0]["message"]["content"])
+        attempt = 0
+        async with httpx.AsyncClient(timeout=self.timeout, transport=self._transport) as client:
+            while True:
+                try:
+                    response = await client.post(
+                        f"{self.base_url}/chat/completions", headers=self._headers(), json=payload
+                    )
+                    response.raise_for_status()
+                    data = response.json()
+                    return str(data["choices"][0]["message"]["content"])
+                except (httpx.TimeoutException, httpx.HTTPStatusError) as exc:
+                    if attempt >= self.max_retries or not _is_retryable(exc):
+                        raise
+                    await asyncio.sleep(
+                        _retry_delay(exc, attempt, self.retry_backoff_seconds)
+                    )
+                    attempt += 1
 
     async def reply(
         self,
@@ -147,4 +194,6 @@ def build_provider(settings: Settings) -> TutorProvider:
         api_key=settings.ai_api_key,
         model=settings.ai_model,
         timeout=settings.ai_timeout_seconds,
+        max_retries=settings.ai_max_retries,
+        retry_backoff_seconds=settings.ai_retry_backoff_seconds,
     )

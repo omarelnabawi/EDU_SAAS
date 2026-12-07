@@ -76,6 +76,9 @@ class Settings(BaseSettings):
     ai_api_key: str = ""
     ai_base_url: str = ""
     ai_timeout_seconds: float = Field(default=45.0, gt=0, le=300)
+    # Bounded retries for transient provider failures only (429, 5xx, timeouts).
+    ai_max_retries: int = Field(default=2, ge=0, le=5)
+    ai_retry_backoff_seconds: float = Field(default=0.5, ge=0, le=8)
 
     # --- http --------------------------------------------------------------
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"

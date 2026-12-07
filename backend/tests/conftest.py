@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import uuid
 from collections.abc import AsyncIterator
 from datetime import date, timedelta
@@ -29,6 +30,10 @@ from app.modules.tutor.provider import build_provider
 from sqlalchemy import select
 
 STUDENT_EMAIL = "student@example.com"
+
+# Set TEST_POSTGRES_URL to run the whole suite against real PostgreSQL
+# (see docker-compose.test.yml). Default: a throwaway SQLite file per test.
+TEST_POSTGRES_URL = os.environ.get("TEST_POSTGRES_URL", "").strip()
 OTHER_EMAIL = "other@example.com"
 
 
@@ -47,7 +52,7 @@ def settings(tmp_path) -> Settings:
         _env_file=None,
         app_env="dev",
         auth_mode="dev",
-        database_url=f"sqlite+aiosqlite:///{tmp_path}/test.db",
+        database_url=TEST_POSTGRES_URL or f"sqlite+aiosqlite:///{tmp_path}/test.db",
         ai_provider="mock",
         dev_jwt_secret="test-secret",
         session_inactivity_minutes=15,
@@ -59,8 +64,14 @@ def settings(tmp_path) -> Settings:
 async def database(settings: Settings) -> AsyncIterator[Database]:
     db = Database(settings)
     async with db.engine.begin() as connection:
+        if TEST_POSTGRES_URL:
+            # Shared server: start every test from an empty schema.
+            await connection.run_sync(Base.metadata.drop_all)
         await connection.run_sync(Base.metadata.create_all)
     yield db
+    if TEST_POSTGRES_URL:
+        async with db.engine.begin() as connection:
+            await connection.run_sync(Base.metadata.drop_all)
     await db.dispose()
 
 
