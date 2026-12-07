@@ -1,0 +1,211 @@
+{
+  "health": {
+    "status": "ok",
+    "env": "dev"
+  },
+  "dev_login": {
+    "status": 200
+  },
+  "me_context": {
+    "student_id": "71d3af3a-5e09-580a-85d4-b299d9d2cd08",
+    "academic_context": {
+      "academic_year_id": "88d96826-56af-402b-846b-e81e71b24b40",
+      "curriculum_version_id": "c301cc31-da9b-46b8-ba7d-44d82b036da6",
+      "grade_id": "e1fa9c03-3a19-4a61-befb-c8e5350fe1aa",
+      "term_id": "feed81c1-971e-4453-a5df-a41530db4b82",
+      "subject_id": "6303a6d3-99e6-43bb-abc1-1f63d9d419c0",
+      "subject_ids": [
+        "6303a6d3-99e6-43bb-abc1-1f63d9d419c0"
+      ]
+    },
+    "enrollment_status": "active",
+    "context_selection_required": false,
+    "candidates": []
+  },
+  "lessons": [
+    {
+      "lesson_id": "f1e862c5-44be-45f4-83e9-be804991f1a8",
+      "title": "حرب أكتوبر 1973",
+      "subject_label": "الدراسات الاجتماعية",
+      "lesson_version_id": "c95ce650-1aa4-4d5a-a9a2-ad42aac8df2f",
+      "version_number": 1,
+      "published_at": "2026-12-07T07:59:37.624564"
+    }
+  ],
+  "lesson_detail": {
+    "lesson_id": "f1e862c5-44be-45f4-83e9-be804991f1a8",
+    "title": "حرب أكتوبر 1973",
+    "subject_label": "الدراسات الاجتماعية",
+    "lesson_version_id": "c95ce650-1aa4-4d5a-a9a2-ad42aac8df2f",
+    "version_number": 1,
+    "published_at": "2026-12-07T07:59:37.624564",
+    "content": "في السادس من أكتوبر عام 1973 عبرت القوات المصرية قناة السويس واقتحمت خط بارليف على الضفة الشرقية، بينما فتحت سوريا جبهة قتال في مرتفعات الجولان في اليوم نفسه. استخدمت القوات المصرية المضخات المائية لإزالة السواتر الترابية، وأنشأت معابر على القناة لنقل القوات والمعدات إلى سيناء. حقق الهجوم المفاجئ تقدمًا سريعًا في الأيام الأولى، ثم توقف القتال تدريجيًا مع وصول قرارات مجلس الأمن. أصدر مجلس الأمن القرار 338 في الثاني والعشرين من أكتوبر عام 1973، ودعا إلى وقف إطلاق النار والتفاوض، ثم صدر القرار 339 لتثبيت وقف النار. عُقدت بعد ذلك اتفاقيات فض الاشتباك في سيناء عام 1974 وفي عام 1975، ثم وُقّع اتفاق كامب ديفيد عام 1978، وأعقبه معاهدة السلام المصرية الإسرائيلية عام 1979 التي نصت على انسحاب إسرائيل من سيناء. أدت الحرب إلى تغيير موازين القوى في المنطقة، وأعادت فتح طريق التسوية السياسية، وأصبح السادس من أكتوبر عيدًا قوميًا في مصر.",
+    "academic_context": {
+      "academic_year_id": "88d96826-56af-402b-846b-e81e71b24b40",
+      "curriculum_version_id": "c301cc31-da9b-46b8-ba7d-44d82b036da6",
+      "grade_id": "e1fa9c03-3a19-4a61-befb-c8e5350fe1aa",
+      "term_id": "feed81c1-971e-4453-a5df-a41530db4b82",
+      "subject_id": "6303a6d3-99e6-43bb-abc1-1f63d9d419c0",
+      "subject_ids": [
+        "6303a6d3-99e6-43bb-abc1-1f63d9d419c0"
+      ],
+      "academic_year_label": "2026/2027",
+      "grade_label": "الصف الثالث الإعدادي",
+      "term_label": "الفصل الدراسي الأول",
+      "subject_labels": [
+        "الدراسات الاجتماعية"
+      ],
+      "enrollment_id": "c2bfd4da-8d15-467d-9fa3-8ddbcff928c3"
+    }
+  },
+  "conversation_created": {
+    "conversation_id": "50fd1f96-2e9c-4a96-91e4-44e26900b003",
+    "lesson_version_id": "c95ce650-1aa4-4d5a-a9a2-ad42aac8df2f",
+    "academic_context_snapshot": {
+      "academic_year_id": "88d96826-56af-402b-846b-e81e71b24b40",
+      "curriculum_version_id": "c301cc31-da9b-46b8-ba7d-44d82b036da6",
+      "grade_id": "e1fa9c03-3a19-4a61-befb-c8e5350fe1aa",
+      "term_id": "feed81c1-971e-4453-a5df-a41530db4b82",
+      "subject_id": "6303a6d3-99e6-43bb-abc1-1f63d9d419c0",
+      "subject_ids": [
+        "6303a6d3-99e6-43bb-abc1-1f63d9d419c0"
+      ],
+      "academic_year_label": "2026/2027",
+      "grade_label": "الصف الثالث الإعدادي",
+      "term_label": "الفصل الدراسي الأول",
+      "subject_labels": [
+        "الدراسات الاجتماعية"
+      ],
+      "enrollment_id": "c2bfd4da-8d15-467d-9fa3-8ddbcff928c3"
+    },
+    "started_at": "2026-12-07T07:59:53.902149Z"
+  },
+  "grounded_exchange": {
+    "student_message": {
+      "sequence": 1,
+      "role": "student",
+      "content": "متى عبرت القوات المصرية قناة السويس؟",
+      "grounding": null
+    },
+    "tutor_message": {
+      "sequence": 2,
+      "role": "tutor",
+      "content": "وفقًا لمحتوى الدرس المعتمد: في السادس من أكتوبر عام 1973 عبرت القوات المصرية قناة السويس واقتحمت خط بارليف على الضفة الشرقية، بينما فتحت سوريا جبهة قتال في مرتفعات الجولان في اليوم نفسه. استخدمت القوات المصرية المضخات المائية لإزالة السواتر الترابية، وأنشأت معابر على القناة لنقل القوات والمعدات إلى سيناء.\n\nهذه معلومات مأخوذة من الدرس. هل تريد أن أشرحها بأسلوب أبسط؟",
+      "grounding": "sourced"
+    },
+    "exchange_count": 1,
+    "summary_refreshed": false
+  },
+  "declined_exchange": {
+    "student_message": {
+      "sequence": 3,
+      "role": "student",
+      "content": "ما هي عاصمة أستراليا؟",
+      "grounding": null
+    },
+    "tutor_message": {
+      "sequence": 4,
+      "role": "tutor",
+      "content": "هذا السؤال خارج ما يغطيه هذا الدرس، ولا أملك معلومة معتمدة عنه، لذلك لن أخمّن. يمكننا بدلًا من ذلك مناقشة ما ورد في الدرس: «حرب أكتوبر 1973». اسألني عن أسبابه أو أحداثه أو نتائجه كما وردت في المحتوى.",
+      "grounding": "declined_redirect"
+    },
+    "exchange_count": 2,
+    "summary_refreshed": false
+  },
+  "conversation_resume": {
+    "conversation_id": "50fd1f96-2e9c-4a96-91e4-44e26900b003",
+    "lesson": {
+      "lesson_id": "f1e862c5-44be-45f4-83e9-be804991f1a8",
+      "title": "حرب أكتوبر 1973",
+      "lesson_version_id": "c95ce650-1aa4-4d5a-a9a2-ad42aac8df2f",
+      "version_number": 1
+    },
+    "academic_context_snapshot": {
+      "academic_year_id": "88d96826-56af-402b-846b-e81e71b24b40",
+      "curriculum_version_id": "c301cc31-da9b-46b8-ba7d-44d82b036da6",
+      "grade_id": "e1fa9c03-3a19-4a61-befb-c8e5350fe1aa",
+      "term_id": "feed81c1-971e-4453-a5df-a41530db4b82",
+      "subject_id": "6303a6d3-99e6-43bb-abc1-1f63d9d419c0",
+      "subject_ids": [
+        "6303a6d3-99e6-43bb-abc1-1f63d9d419c0"
+      ],
+      "academic_year_label": "2026/2027",
+      "grade_label": "الصف الثالث الإعدادي",
+      "term_label": "الفصل الدراسي الأول",
+      "subject_labels": [
+        "الدراسات الاجتماعية"
+      ],
+      "enrollment_id": "c2bfd4da-8d15-467d-9fa3-8ddbcff928c3"
+    },
+    "rolling_summary": null,
+    "recent_messages": [
+      {
+        "sequence": 1,
+        "role": "student",
+        "content": "متى عبرت القوات المصرية قناة السويس؟",
+        "grounding": null
+      },
+      {
+        "sequence": 2,
+        "role": "tutor",
+        "content": "وفقًا لمحتوى الدرس المعتمد: في السادس من أكتوبر عام 1973 عبرت القوات المصرية قناة السويس واقتحمت خط بارليف على الضفة الشرقية، بينما فتحت سوريا جبهة قتال في مرتفعات الجولان في اليوم نفسه. استخدمت القوات المصرية المضخات المائية لإزالة السواتر الترابية، وأنشأت معابر على القناة لنقل القوات والمعدات إلى سيناء.\n\nهذه معلومات مأخوذة من الدرس. هل تريد أن أشرحها بأسلوب أبسط؟",
+        "grounding": "sourced"
+      },
+      {
+        "sequence": 3,
+        "role": "student",
+        "content": "ما هي عاصمة أستراليا؟",
+        "grounding": null
+      },
+      {
+        "sequence": 4,
+        "role": "tutor",
+        "content": "هذا السؤال خارج ما يغطيه هذا الدرس، ولا أملك معلومة معتمدة عنه، لذلك لن أخمّن. يمكننا بدلًا من ذلك مناقشة ما ورد في الدرس: «حرب أكتوبر 1973». اسألني عن أسبابه أو أحداثه أو نتائجه كما وردت في المحتوى.",
+        "grounding": "declined_redirect"
+      }
+    ],
+    "session": {
+      "active": true,
+      "expires_at": "2026-12-07T08:14:53.957418+00:00"
+    }
+  },
+  "conversation_history": {
+    "messages": [
+      {
+        "sequence": 1,
+        "role": "student",
+        "content": "متى عبرت القوات المصرية قناة السويس؟",
+        "grounding": null,
+        "created_at": "2026-12-07T07:59:53.940098"
+      },
+      {
+        "sequence": 2,
+        "role": "tutor",
+        "content": "وفقًا لمحتوى الدرس المعتمد: في السادس من أكتوبر عام 1973 عبرت القوات المصرية قناة السويس واقتحمت خط بارليف على الضفة الشرقية، بينما فتحت سوريا جبهة قتال في مرتفعات الجولان في اليوم نفسه. استخدمت القوات المصرية المضخات المائية لإزالة السواتر الترابية، وأنشأت معابر على القناة لنقل القوات والمعدات إلى سيناء.\n\nهذه معلومات مأخوذة من الدرس. هل تريد أن أشرحها بأسلوب أبسط؟",
+        "grounding": "sourced",
+        "created_at": "2026-12-07T07:59:53.940149"
+      },
+      {
+        "sequence": 3,
+        "role": "student",
+        "content": "ما هي عاصمة أستراليا؟",
+        "grounding": null,
+        "created_at": "2026-12-07T07:59:53.959497"
+      },
+      {
+        "sequence": 4,
+        "role": "tutor",
+        "content": "هذا السؤال خارج ما يغطيه هذا الدرس، ولا أملك معلومة معتمدة عنه، لذلك لن أخمّن. يمكننا بدلًا من ذلك مناقشة ما ورد في الدرس: «حرب أكتوبر 1973». اسألني عن أسبابه أو أحداثه أو نتائجه كما وردت في المحتوى.",
+        "grounding": "declined_redirect",
+        "created_at": "2026-12-07T07:59:53.959507"
+      }
+    ],
+    "next_sequence": null
+  },
+  "_meta": {
+    "base_url": "http://127.0.0.1:8011",
+    "lesson_id": "f1e862c5-44be-45f4-83e9-be804991f1a8",
+    "conversation_id": "50fd1f96-2e9c-4a96-91e4-44e26900b003",
+    "server": "uvicorn"
+  }
+}

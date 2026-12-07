@@ -1,0 +1,44 @@
+{
+  "environment": {
+    "base_url": "http://127.0.0.1:8010",
+    "os": "WSL2 Ubuntu, project on /mnt/h (drvfs)",
+    "server": "uvicorn single worker, SQLite (aiosqlite), AI_PROVIDER=mock"
+  },
+  "results": {
+    "me_context": {
+      "median_ms": 27.7,
+      "p95_ms": 31.4,
+      "min_ms": 23.4,
+      "max_ms": 79.6,
+      "rounds": 10
+    },
+    "lessons_list": {
+      "median_ms": 29.3,
+      "p95_ms": 31.2,
+      "min_ms": 24.7,
+      "max_ms": 31.5,
+      "rounds": 10
+    },
+    "lesson_open": {
+      "median_ms": 35.3,
+      "p95_ms": 38.2,
+      "min_ms": 32.2,
+      "max_ms": 38.2,
+      "rounds": 10
+    },
+    "first_reply": {
+      "median_ms": 214.5,
+      "min_ms": 180.0,
+      "max_ms": 241.7,
+      "rounds": 3,
+      "note": "includes lesson lookup, prompt build, mock provider, persistence"
+    },
+    "resume": {
+      "median_ms": 25.7,
+      "p95_ms": 27.0,
+      "min_ms": 23.4,
+      "max_ms": 28.3,
+      "rounds": 10
+    }
+  }
+}
