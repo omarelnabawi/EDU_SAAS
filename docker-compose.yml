@@ -1,0 +1,46 @@
+# Local demo stack. Run:  cp .env.example .env  &&  docker compose up --build
+#
+# Defaults use SQLite inside a named volume and the offline `mock` tutor, so the
+# demo starts with zero external credentials. Point DATABASE_URL at Supabase and
+# set AUTH_MODE=supabase in .env to run against the real project.
+
+services:
+  backend:
+    build:
+      context: ./backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      AUTH_MODE: ${AUTH_MODE:-dev}
+      # Container path; override DATABASE_URL in .env for Supabase PostgreSQL.
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-sqlite+aiosqlite:////data/demo.db}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      RUN_MIGRATIONS: "true"
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+    volumes:
+      - edu_data:/data
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Baked into the browser bundle at build time.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_AUTH_MODE: ${NEXT_PUBLIC_AUTH_MODE:-dev}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  edu_data:

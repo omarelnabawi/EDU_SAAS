@@ -1,0 +1,84 @@
+# --- Secrets and environment ---
+# Ignore local env files, but keep the documented template.
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+pip-wheel-metadata/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.tools
+# Test / type-check / lint caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.hypothesis/
+.tox/
+.nox/
+
+# --- Node.js / Next.js ---
+node_modules/
+.next/
+out/
+build/
+dist/
+.turbo/
+.next-cache/
+*.tsbuildinfo
+
+# --- Local demo databases ---
+# The demo uses SQLite on disk; never commit it.
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# --- Logs ---
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+logs/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# --- Local agent/tool state (machine-specific, never source) ---
+# Note: .specify/ and .opencode/commands/ are intentionally tracked.
+*.local
+
+# --- Claude Code local state ---
+# Skills under .claude/skills/ are tracked (Spec Kit integration); everything
+# machine-specific is not.
+.claude/worktrees/
+.claude/settings.local.json
+.claude/*.local.*
+
+# --- Credentials that must never be committed ---
+*.pem
+*.key
+*.p12
+credentials*.json
+service-account*.json
+
+# --- Next.js generated types ---
+next-env.d.ts
