@@ -6,6 +6,9 @@
 #   docker compose -f docker-compose.test.yml down -v
 #
 # Credentials below are throwaway local test values, never real secrets.
+# Own project name: so `down -v` here never touches the demo stack's network/volumes.
+
+name: edu_saas_test
 
 services:
   postgres-test:

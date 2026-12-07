@@ -133,3 +133,19 @@ Disposable PostgreSQL: `pgvector/pgvector:0.8.0-pg16` from `docker-compose.test.
 Residual-risk update: item 3 ("Schema is SQLite-tested only") is reduced. The full
 suite and the migration round-trip now pass on PostgreSQL 16, but **not yet on
 Supabase** (T001/T002 still PENDING).
+
+### V1.1 — Docker run of the full stack · 2026-12-07
+
+| Step | Command | Exit | Result |
+|---|---|---|---|
+| Build + start | `docker compose up -d --build --wait` | 0 (after fix below) | backend and frontend healthy; container runs V1.1 code (`_is_retryable` present), `alembic current` = `0003 (head)` |
+| API journey | `uv run python -m scripts.smoke_api --base-url http://127.0.0.1:8000` | 0 | **13/13 checks passed** (health, dev login, 401 without token, context, lessons, lesson detail, 404 unknown lesson, conversation create, sourced answer, out-of-lesson declined, resume window of 4, full history, 413 oversized) |
+| Frontend | `curl` `/`, `/login`, `/lessons` on :3000 | — | 200 / 200 / 200; page renders `dir="rtl"` |
+| Logs | `docker compose logs backend` scanned for errors | — | none |
+
+**Bug found and fixed during this run:** `docker-compose.test.yml` shared the
+`edu_saas` compose project with the demo stack, so `docker compose -f
+docker-compose.test.yml down -v` removed the demo's network, and the frontend
+failed to start ("network … not found"). The test file now declares its own
+project name `edu_saas_test`. After `docker compose up -d --force-recreate --wait`
+both services were healthy.
