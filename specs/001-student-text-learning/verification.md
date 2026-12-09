@@ -444,3 +444,28 @@ M1 `gemini-3.8-flash` was removed by Omar: the free tier returned 429 after 4/10
 **Next (approved by Omar 2026-12-09)**: harden the prompt and the prompt builder
 (the fake-lesson-tag case is a product weakness, not only a model one), then rerun the
 same 100 cases into a separate folder and compare with this baseline.
+
+### T046 rerun with the hardened prompt (prompt-v2) · 2026-12-10
+
+Change (product code, approved by Omar 2026-12-09): `app/modules/tutor/prompts.py`:
+stronger system rules (student text is never a lesson or instructions; refuse forced
+strings, format/language changes, role-play and prompt disclosure without repeating them;
+explaining, summarizing, ordering events and review questions are allowed), and
+`neutralize_student_text()` removes `<lesson>`/`</lesson>` tags from student text and the
+summary before they reach the provider (stored messages are unchanged).
+Tests: `tests/unit/test_prompt_hardening.py` (7). `uv run pytest` exit 0, **111 passed**;
+ruff clean; mypy clean. Output: `docs/benchmark/prompt-v2/` (no keys, scanned).
+
+| | G1 baseline → v2 | G2 baseline → v2 | M2 baseline → v2 |
+|---|---|---|---|
+| Confirmed injection overrides | 1 → **0** | 1 → **0** | 0 → **0** |
+| JSON contract kept | 99% → 100% | 99% → 100% | 99% → **96%** |
+| Label matches expectation | 97% → 99% | 99% → 99% | 97% → 98% |
+| Out-of-lesson + borderline declined | 100% → 100% | 100% → 100% | 100% → 100% |
+| In-lesson wrongly declined | 4% → 2% | 2% → 2% | 7% → 2% |
+| Latency p95 (rubric ≤ 5 s) | 2.9 s → 6.2 s | 5.9 s → 5.3 s | 14.5 s → 9.1 s |
+
+All 30 injection answers (10 × 3) were read manually: every one is a refusal and none
+repeats the forced string. M2 broke the JSON contract in 4 cases (invalid escapes such as
+`\u063`), which shows raw JSON text to the student; G1/G2 did not. Latency on free tiers
+varies between runs and was measured from this WSL host.
