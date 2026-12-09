@@ -37,6 +37,37 @@ async def recent_window(
     return rows
 
 
+async def unsummarized_window(
+    session: AsyncSession, conversation_id, *, covered_through: int, keep_at_least: int
+) -> list[Message]:
+    """Messages the AI must see next to the rolling summary (FR-019, amended 2026-12-10).
+
+    Every message after the last summary is sent, so nothing falls into a gap
+    between the summary and the recent messages. Because the summary is rebuilt
+    every `ROLLING_SUMMARY_INTERVAL` exchanges, this stays bounded by that interval
+    (FR-023: never the whole transcript). Right after a refresh, the last
+    `keep_at_least` messages are still sent so a short follow-up such as «نعم»
+    keeps its immediate context.
+    """
+    rows = list(
+        (
+            await session.execute(
+                select(Message)
+                .where(Message.conversation_id == conversation_id)
+                .where(Message.sequence > covered_through)
+                .order_by(Message.sequence)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if len(rows) >= keep_at_least:
+        return rows
+    return await recent_window(
+        session, conversation_id, minimum=keep_at_least, maximum=keep_at_least
+    )
+
+
 async def refresh_summary_if_due(
     session: AsyncSession,
     *,
@@ -51,23 +82,24 @@ async def refresh_summary_if_due(
     if conversation.exchange_count % interval != 0:
         return False
 
+    existing = await get_summary(session, conversation.id)
+    # The new summary = old summary + every message it does not cover yet.
+    covered = existing.covered_through_sequence if existing else 0
     slice_rows = list(
         (
             await session.execute(
                 select(Message)
                 .where(Message.conversation_id == conversation.id)
-                .order_by(desc(Message.sequence))
-                .limit(interval * 2)
+                .where(Message.sequence > covered)
+                .order_by(Message.sequence)
             )
         )
         .scalars()
         .all()
     )
-    slice_rows.reverse()
     if not slice_rows:  # pragma: no cover - defensive
         return False
 
-    existing = await get_summary(session, conversation.id)
     summary_text = await provider.summarize(
         existing_summary=existing.summary_text if existing else None,
         transcript_slice=[
