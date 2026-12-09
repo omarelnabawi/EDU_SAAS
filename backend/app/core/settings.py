@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     database_echo: bool = False
     database_pool_size: int = 5
     database_max_overflow: int = 5
+    # Optional DDL-capable URL used only by Alembic (e.g. the app_migrator role).
+    # Empty means migrations use DATABASE_URL, as before.
+    migration_database_url: str = ""
 
     # --- authentication ----------------------------------------------------
     auth_mode: Literal["dev", "supabase"] = "dev"
@@ -104,6 +107,11 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @property
+    def effective_migration_database_url(self) -> str:
+        """URL Alembic connects with; the runtime engine never uses it."""
+        return self.migration_database_url or self.database_url
 
     @property
     def effective_supabase_issuer(self) -> str | None:
