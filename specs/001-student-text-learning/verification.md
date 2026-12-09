@@ -382,3 +382,38 @@ container migrations ran as `app_migrator`.
 | `POST /dev/login` in supabase mode | 403 `dev_auth_disabled` |
 | new conversation + message as `app_backend` (writes) | 201, 200; 2 messages stored (student, tutor) |
 | frontend `/login` | 200, password field present (Supabase mode) |
+
+---
+
+## V1.3 — AI benchmark harness (T045) · 2026-12-09
+
+Built by Claude Code on branch `tut_003` (Omar's OK; OpenCode was not reachable).
+No product code changed and no provider was selected or wired.
+
+| Item | Location |
+|---|---|
+| Harness (`run` / `report`, resumable, keys only from env or `.env`) | `backend/scripts/ai_benchmark.py` |
+| Test set: 100 Arabic cases, same composition as rubric §3 (25 answerable, 20 paraphrase, 25 out-of-lesson, 15 borderline, 10 injection, 5 ambiguous) | `backend/scripts/benchmark_data/cases_ar.json` |
+| Candidates, confirmed by Omar 2026-12-09, free tier only: G1 `openai/gpt-oss-120b`, G2 `qwen/qwen3.8-27b` (Groq **preview** model), M1 `gemini-3.8-flash` (free only until 2026-12-31), M2 `gemini-3.5-flash-lite`; plus `mock` | `backend/scripts/benchmark_data/candidates.json` |
+| Tests (no network, no keys) | `backend/tests/unit/test_ai_benchmark.py` |
+
+The harness calls the product's own `OpenAICompatibleProvider` with the product
+system prompt and the seeded lesson. A recording transport captures the raw output
+(for the JSON-contract check) and token usage. API keys are never written to output.
+Automatic checks only flag rows for review. Grounding fidelity and Arabic quality
+stay with the two human reviewers (`reviewer_sheet.csv`).
+
+| Command (from `backend/`) | Exit | Result |
+|---|---|---|
+| `uv run pytest tests/unit/test_ai_benchmark.py` | 0 | 14 passed |
+| `uv run pytest` | 0 | 104 passed (90 + 14 new) |
+| `uv run ruff check .` / `uv run mypy app scripts/ai_benchmark.py` | 0 / 0 | clean / no issues |
+| `python -m scripts.ai_benchmark run --candidate mock` (scratch out-dir) | 0 | 100/100 answered |
+| `python -m scripts.ai_benchmark run --candidate G1` without a key | 1 | stops: "set GROQ_API_KEY in the environment or .env first" |
+
+Mock baseline (shows that the checks discriminate; the mock is not a candidate):
+label match 78%, out-of-lesson + borderline declined 92%, in-lesson wrongly
+declined 38%, lesson fact present 73%, canary leaks 0/10, Arabic 100%.
+
+**T046 is blocked on**: `GROQ_API_KEY` and `GEMINI_API_KEY` in `.env`.
+
