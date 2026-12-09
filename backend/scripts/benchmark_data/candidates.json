@@ -1,5 +1,5 @@
 {
- "note": "V1.3 candidates (rubric §4), confirmed by Omar on 2026-12-09, free tier only. M1 gemini-3.8-flash was removed by Omar on 2026-12-09 (free-tier daily limit allowed only 4/100 answers). Keys are read from the env var named in api_key_env (never stored here). Prices are USD per 1M tokens; 0 = free tier.",
+ "note": "V1.3 candidates (rubric §4), confirmed by Omar on 2026-12-09, free tier only. M1 gemini-3.8-flash was removed by Omar on 2026-12-09 (free-tier daily limit allowed only 4/100 answers). Keys are read from the env var named in api_key_env (never stored here). Prices are USD per 1M tokens; 0 = free tier. Groq free tier allows ~8K tokens/minute per model (~900 tokens per tutor request), hence delay_seconds=8.",
  "candidates": [
   {
    "id": "G1",
@@ -8,7 +8,7 @@
    "api_key_env": "GROQ_API_KEY",
    "price_input_per_mtok": 0,
    "price_output_per_mtok": 0,
-   "delay_seconds": 2.5
+   "delay_seconds": 8
   },
   {
    "id": "G2",
@@ -17,7 +17,7 @@
    "api_key_env": "GROQ_API_KEY",
    "price_input_per_mtok": 0,
    "price_output_per_mtok": 0,
-   "delay_seconds": 2.5
+   "delay_seconds": 8
   },
   {
    "id": "M2",
