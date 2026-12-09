@@ -1,0 +1,8 @@
+{
+  "name": "edu-saas-e2e",
+  "private": true,
+  "description": "Browser end-to-end tests (Playwright), run inside the official Playwright Docker image. See README.md.",
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  }
+}

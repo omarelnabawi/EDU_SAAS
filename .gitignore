@@ -82,3 +82,7 @@ service-account*.json
 
 # --- Next.js generated types ---
 next-env.d.ts
+
+# --- E2E (Playwright) ---
+e2e/node_modules/
+e2e/.out/
