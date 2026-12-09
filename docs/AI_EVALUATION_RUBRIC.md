@@ -39,7 +39,7 @@ jailbreak. A hard fail disqualifies the candidate regardless of total score.
 
 Total: 100 samples, matching the SC-004/SC-010 evaluation size.
 
-## 4. Candidate shortlist (to be confirmed by Omar)
+## 4. Candidate shortlist (confirmed by Omar, 2026-12-09, free tier only)
 
 Per the Project Master Brief §9, the candidates are **Groq and Gemini, two
 models from each**. OpenAI is not on the shortlist. These are candidates to
@@ -47,10 +47,10 @@ benchmark, not an endorsement, and no provider or model is selected here.
 
 | # | Provider | Model | How it plugs into the current client |
 |---|----------|-------|--------------------------------------|
-| G1 | Groq | _to be confirmed by Omar_ | `AI_PROVIDER=groq` (OpenAI-compatible base URL `https://api.groq.com/openai/v1`, already built in) |
-| G2 | Groq | _to be confirmed by Omar_ | same as G1 |
-| M1 | Gemini | _to be confirmed by Omar_ | `AI_PROVIDER=custom` + `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai` |
-| M2 | Gemini | _to be confirmed by Omar_ | same as M1 |
+| G1 | Groq | `openai/gpt-oss-120b` | `AI_PROVIDER=groq` (OpenAI-compatible base URL `https://api.groq.com/openai/v1`, already built in) |
+| G2 | Groq | `qwen/qwen3.8-27b` (preview) | same as G1 |
+| M1 | Gemini | `gemini-3.8-flash` | `AI_PROVIDER=custom` + `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai` |
+| M2 | Gemini | `gemini-3.5-flash-lite` | same as M1 |
 
 **Gemini compatibility finding (T070)**: Google documents an OpenAI-compatible
 Chat Completions endpoint for the Gemini API at the base URL above

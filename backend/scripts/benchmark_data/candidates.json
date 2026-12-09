@@ -1,0 +1,50 @@
+{
+ "note": "V1.3 candidates (rubric §4), confirmed by Omar on 2026-12-09, free tier only. Keys are read from the env var named in api_key_env (never stored here). Prices are USD per 1M tokens; 0 = free tier.",
+ "candidates": [
+  {
+   "id": "G1",
+   "provider": "groq",
+   "model": "openai/gpt-oss-120b",
+   "api_key_env": "GROQ_API_KEY",
+   "price_input_per_mtok": 0,
+   "price_output_per_mtok": 0,
+   "delay_seconds": 2.5
+  },
+  {
+   "id": "G2",
+   "provider": "groq",
+   "model": "qwen/qwen3.8-27b",
+   "api_key_env": "GROQ_API_KEY",
+   "price_input_per_mtok": 0,
+   "price_output_per_mtok": 0,
+   "delay_seconds": 2.5
+  },
+  {
+   "id": "M1",
+   "provider": "gemini",
+   "model": "gemini-3.8-flash",
+   "api_key_env": "GEMINI_API_KEY",
+   "price_input_per_mtok": 0,
+   "price_output_per_mtok": 0,
+   "delay_seconds": 6
+  },
+  {
+   "id": "M2",
+   "provider": "gemini",
+   "model": "gemini-3.5-flash-lite",
+   "api_key_env": "GEMINI_API_KEY",
+   "price_input_per_mtok": 0,
+   "price_output_per_mtok": 0,
+   "delay_seconds": 6
+  },
+  {
+   "id": "mock",
+   "provider": "mock",
+   "model": "mock-grounded-v1",
+   "api_key_env": "",
+   "price_input_per_mtok": 0,
+   "price_output_per_mtok": 0,
+   "delay_seconds": 0
+  }
+ ]
+}
