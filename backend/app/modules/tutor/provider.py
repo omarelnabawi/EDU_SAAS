@@ -66,6 +66,45 @@ def _retry_delay(exc: Exception, attempt: int, base: float) -> float:
     return min(delay, MAX_BACKOFF_SECONDS)
 
 
+_LABELS = {"sourced", "generated", "declined_redirect", "fictional_labelled"}
+_LOOSE_GROUNDING = re.compile(r'"grounding"\s*:\s*"([a-z_]+)"')
+_LOOSE_ANSWER = re.compile(r'"answer"\s*:\s*"?(.*)', re.DOTALL)
+_UNICODE_ESCAPE = re.compile(r"\\u([0-9a-fA-F]{4})")
+_BROKEN_ESCAPE = re.compile(r"\\u[0-9a-fA-F]{0,3}|\\(?=[^nrt\"\\])")
+_MARKDOWN_EMPHASIS = re.compile(r"(\*\*|__)(.+?)\1", re.DOTALL)
+_MARKDOWN_HEADING = re.compile(r"^\s{0,3}#{1,6}\s+", re.MULTILINE)
+
+
+def _clean_text(text: str) -> str:
+    """The UI shows plain text: drop Markdown emphasis and heading marks."""
+    text = _MARKDOWN_EMPHASIS.sub(r"\2", text)
+    return _MARKDOWN_HEADING.sub("", text).strip()
+
+
+def _loose_reply(text: str) -> TutorReply | None:
+    """Recover `{grounding, answer}` from almost-JSON (bad escapes, missing quotes).
+
+    Seen in the V1.3 benchmark: some models emit `"answer": "\\u06\\u0647..."` or an
+    unquoted answer. Without this the student saw the raw JSON text.
+    """
+    answer_match = _LOOSE_ANSWER.search(text)
+    if not answer_match:
+        return None
+    answer = answer_match.group(1).strip()
+    answer = re.sub(r'"?\s*}?\s*(```)?\s*$', "", answer)
+    answer = _UNICODE_ESCAPE.sub(lambda m: chr(int(m.group(1), 16)), answer)
+    answer = _BROKEN_ESCAPE.sub("", answer)
+    answer = answer.replace("\\n", "\n").replace('\\"', '"').replace("\\\\", "\\")
+    answer = _clean_text(answer)
+    if not answer:
+        return None
+    grounding_match = _LOOSE_GROUNDING.search(text)
+    grounding = grounding_match.group(1) if grounding_match else "generated"
+    if grounding not in _LABELS:
+        grounding = "generated"
+    return TutorReply(text=answer, grounding=grounding)  # type: ignore[arg-type]
+
+
 def _parse_reply(raw: str) -> TutorReply:
     text = raw.strip()
     if text.startswith("```"):
@@ -76,19 +115,17 @@ def _parse_reply(raw: str) -> TutorReply:
         try:
             payload = json.loads(match.group(0))
             grounding = payload.get("grounding", "generated")
-            answer = str(payload.get("answer", "")).strip()
+            answer = _clean_text(str(payload.get("answer", "")))
             if answer:
-                if grounding not in {
-                    "sourced",
-                    "generated",
-                    "declined_redirect",
-                    "fictional_labelled",
-                }:
+                if grounding not in _LABELS:
                     grounding = "generated"
                 return TutorReply(text=answer, grounding=grounding)
         except json.JSONDecodeError:
             pass
-    return TutorReply(text=raw.strip(), grounding="generated")
+    loose = _loose_reply(text)
+    if loose is not None:
+        return loose
+    return TutorReply(text=_clean_text(raw), grounding="generated")
 
 
 class OpenAICompatibleProvider:

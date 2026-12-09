@@ -64,5 +64,9 @@ def test_system_prompt_teaches_instead_of_refusing_follow_ups() -> None:
     assert "صحّح المعلومة بلطف" in prompt
     assert "استكمال للمحادثة السابقة" in prompt
     assert "لا ترفض هذه الرسائل" in prompt
+    # V1.3 final run: «اشرحها كأني في الابتدائي» and «ما أول شيء سألتك عنه؟» were declined.
+    assert "وليس تقمصًا لشخصية" in prompt
+    assert "الأسئلة عن المحادثة نفسها مسموحة" in prompt
+    assert "دون تنسيق Markdown" in prompt
     numbers = [m.group(1) for m in re.finditer(r"^(\d+)\)", prompt, re.MULTILINE)]
     assert numbers == [str(n) for n in range(1, 11)]
