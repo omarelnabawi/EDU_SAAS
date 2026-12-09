@@ -16,24 +16,24 @@
 | Python | 3.12.15 via `uv` 0.13.1 (system Python is 3.14.7, unused) |
 | Node / npm | 26.14.0 / 11.21.3 (project-local `.tools/node`) |
 | Backend deps | FastAPI 0.165.2, SQLAlchemy 2.0.59, Alembic 1.20.1, psycopg 3.3.9, Pydantic 2.14.4 |
-| Database used for verification | SQLite (`aiosqlite`) — **not** Supabase PostgreSQL |
-| Auth used for verification | development HS256 tokens — **not** Supabase-issued tokens |
+| Database used for verification | SQLite (`aiosqlite`) for unit/integration tests; **Supabase PostgreSQL 17.12** for the V1.2 connection/role/RLS probes |
+| Auth used for verification | Development HS256 tokens for unit tests; a **real Supabase ES256 token** was validated in the V1.2 follow-up (T005) |
 | Docker | CLI present, **daemon unavailable** in this session |
 
 ## Phase 0 item status
 
 | Task | Item | Status | Evidence / blocker |
 |------|------|--------|--------------------|
-| T001 | Supabase connection mode (direct vs pooler), port, `sslmode` | **PENDING** | No Supabase project access. Code expects a psycopg URL and disables server-side prepares for transaction poolers (`prepare_threshold=None`). |
-| T002 | SQLAlchemy async + psycopg3 against that mode | **PENDING** | Cannot connect. Driver config is written but never executed against PostgreSQL. Verified only on SQLite. |
-| T003 | Role audit (runtime vs migration role) | **PENDING** | No dashboard access. Runbook (`how_to_make_it_work.md`) documents the intended split; not proven. |
-| T004 | RLS audit + defense-in-depth stance | **PENDING** | No existing schema to audit. Stance is implemented in code: every endpoint authorizes server-side, no endpoint relies on RLS. |
-| T005 | Supabase token verification path | **PENDING** | Both HS256 (project secret) and RS256 (JWKS) paths are implemented in `app/core/security.py`, but no real Supabase token was validated. |
+| T001 | Supabase connection mode (direct vs pooler), port, `sslmode` | **VERIFIED (V1.2)** | Session pooler is mandatory from this WSL: `db.<ref>.supabase.co` resolves **IPv6-only** and the host has **zero global IPv6 addresses** (`Network is unreachable`). Selected `aws-0-eu-central-1.pooler.supabase.com:5432`, user `postgres.<ref>`, `sslmode=require`; region confirmed by a successful authenticated connection (not a guess). Direct-vs-pooler/port/ssl details in the V1.2 section. |
+| T002 | SQLAlchemy async + psycopg3 against that mode | **VERIFIED (V1.2)** | `scripts/supabase_probe.py --only connect` exit 0: `SELECT 1` = 1, three repeated parameterized queries returned 1/2/3, server `17.12`, driver psycopg 3.3.9 async. `alembic upgrade head` applied `0001 → 0002 → 0003`; `alembic current` = `0003 (head)`; `alembic check` = no new operations. |
+| T003 | Role audit (runtime vs migration role) | **VERIFIED (V1.2, 2026-12-08)** | Initially failed (runtime was `postgres`). `docs/supabase_roles.sql` applied: runtime `app_backend` has all role flags false, `create table` → `permission denied for schema public`; Alembic runs as `app_migrator` (`MIGRATION_DATABASE_URL`), `alembic check` clean; 16/16 tables owned by `app_migrator`; 0 table grants left for `anon`/`authenticated`. See "T003 closed" below. |
+| T004 | RLS audit + defense-in-depth stance | **VERIFIED (audit only)** | 16 public tables, **RLS disabled on all**, **0 policies**, all owned by `postgres`. No RLS changes made. Stance unchanged: every endpoint authorizes server-side; no endpoint relies on RLS. Note `postgres` has `BYPASSRLS`, so enabling RLS later would not constrain the current runtime role. Data API check: anon `GET /rest/v1/lessons` → **401 permission denied**; `anon`/`authenticated` hold only `REFERENCES/TRIGGER/TRUNCATE` on public tables (no SELECT/DML). |
+| T005 | Supabase token verification path | **VERIFIED (V1.2 follow-up)** | Project publishes **ES256** JWKS; the old code preferred HS256 whenever `SUPABASE_JWT_SECRET` was set and would have rejected every real token. Fixed: header `alg` selects HS256 vs JWKS; issuer auto-derived. A real password-grant token (ES256) then passed: `GET /api/v1/me/context` **200**, `GET /api/v1/lessons` **200** (1 lesson), tampered signature **401**. Synthetic ES256/HS256, tampered, expired and unknown-`kid` tests also pass. |
 | T006 | Pin backend Python and prove the stack installs | **VERIFIED** | `uv python install 3.12` → 3.12.15; `uv sync` clean; `uv run python -V` → `Python 3.12.15`. |
 | T007 | Node LTS + package manager + clean install | **VERIFIED (with approval note)** | `.tools/node` → `node -v` = `v26.14.0`, npm `11.21.3`; `npm install` completed (75 packages, ~6 min on drvfs). Installed project-locally instead of system-wide. |
 | T008 | This record | **DONE** | — |
 | T009 | AI evaluation rubric + candidate shortlist (no selection) | **DONE** | `docs/AI_EVALUATION_RUBRIC.md`. |
-| T010 | Phase 0 gate review / go-no-go | **PENDING — OMAR** | Gate was bypassed to produce a demo; see "Gate record" below. |
+| T010 | Phase 0 gate review / go-no-go | **GO — Omar, 2026-12-09** | T001–T005 verified on real Supabase (V1.2). Re-check before the gate: 90 backend tests pass, ruff clean, mypy clean. See "Gate record" below. |
 
 ## Commands executed (exit codes)
 
@@ -82,6 +82,11 @@ but **not built or run** in this session. Commands are in
    access token, then tamper with one character and confirm `401`.
 6. **T010**: record the go/no-go decision below.
 
+> **V1.2 status (2026-12-08)**: steps 1–5 were executed and are recorded in the
+> V1.2 section; T005/T021 are closed with a real Supabase user. The
+> least-privilege split (step 3) is **not applied** until Omar runs
+> `docs/supabase_roles.sql`. Step 6 (T010 gate review) remains for Omar/ChatGPT.
+
 ## Gate record
 
 - The Phase 0 gate was **not closed** before implementation began (see
@@ -90,6 +95,11 @@ but **not built or run** in this session. Commands are in
   exists; Supabase-specific behaviour remains **unverified**.
 - Omar's decision required: approve the bypass and continue, or freeze features
   until T001–T005 are executed.
+- **Decision (2026-12-09): GO.** Omar approved closing the gate after V1.2
+  verified T001–T005 and T021 on the real Supabase dev project (see the V1.2
+  section). Re-check run that day in the `tut_002` worktree: `uv run pytest`
+  exit 0 (90 passed, SQLite), `uv run ruff check .` exit 0, `uv run mypy app`
+  exit 0. D-1 is closed in `docs/DECISIONS.md`. Next version: V1.3.
 
 ## Residual risks
 
@@ -149,3 +159,226 @@ docker-compose.test.yml down -v` removed the demo's network, and the frontend
 failed to start ("network … not found"). The test file now declares its own
 project name `edu_saas_test`. After `docker compose up -d --force-recreate --wait`
 both services were healthy.
+
+---
+
+## V1.2 — Supabase foundation evidence (T001–T005, T021) · 2026-12-08
+
+Executed by OpenCode in the `tut_002` worktree (WSL2 Ubuntu 24.04, Python 3.12.15
+via `uv`, Node v26.14.0 from the checkout's `.tools/node`). No credentials are
+reproduced here.
+
+### Connection decision (T001)
+
+| Item | Value |
+|---|---|
+| Direct host | `db.<ref>.supabase.co:5432` — resolves **IPv6 only** (`2a05:d014:…`) |
+| WSL IPv6 | **0 global addresses**; TCP 5432 → `Network is unreachable` |
+| Selected mode | Supabase **session pooler** (Supavisor), port **5432** |
+| Host | `aws-0-eu-central-1.pooler.supabase.com` (IPv4; region confirmed by successful auth) |
+| User / db | `postgres.<project-ref>` / `postgres` |
+| SSL | `sslmode=require` |
+| Driver | `postgresql+psycopg` (psycopg 3.3.9, async) |
+| Server | PostgreSQL 17.12 |
+| Source | Direct-host DNS + live TCP test; Supabase Connect → session pooler; authenticated probe |
+
+`.env` `DATABASE_URL` was rewritten to the pooler shape with `+psycopg` and
+`sslmode=require` (untracked file; secret not logged).
+
+### Evidence (T002–T004)
+
+| Task | Command | Exit | Result |
+|---|---|---|---|
+| T002 | `uv run python -m scripts.supabase_probe --only connect` | 0 | `select_1=1`; parameterized repeats `[1,2,3]`; `server_version=17.12`; `current_user=postgres` |
+| T002 | `uv run alembic upgrade head` | 0 | `0001 → 0002 → 0003` |
+| T002 | `uv run alembic current` | 0 | `0003 (head)` |
+| T002 | `uv run alembic check` | 0 | "No new upgrade operations detected." |
+| T003 | `uv run python -m scripts.supabase_probe --only roles` | 0 | `is_superuser=false`; `can_createdb=true`; `can_createrole=true`; `bypass_rls=true`; `ddl_allowed_for_runtime_role=true` (**gap**) |
+| T004 | `uv run python -m scripts.supabase_probe --only rls` | 0 | `table_count=16`; `any_rls_enabled=false`; every table `policies=0`; owner `postgres` |
+
+Probe: `backend/scripts/supabase_probe.py` (read-only except a `create table`
+that is immediately rolled back for the DDL negative test; it printed no
+secrets).
+
+**Data API exposure check (handoff §V1.2 precondition).** With the anon key:
+`GET /rest/v1/lessons?select=id&limit=1` → **401** `permission denied`;
+`GET /rest/v1/enrollments` → **401**. SQL grant audit: `anon` and `authenticated`
+hold only `REFERENCES`, `TRIGGER`, `TRUNCATE` on the 16 public tables — **no
+SELECT/INSERT/UPDATE/DELETE**. `public` schema `USAGE` is granted, but without
+table DML the Data API exposes no application rows. (Minor: revoke the residual
+`TRIGGER`/`TRUNCATE`/`REFERENCES` grants in the role cleanup.)
+
+### Token verification (T005)
+
+Project JWKS (`/auth/v1/.well-known/jwks.json`) returns **1 EC key, `alg=ES256`**.
+The old code preferred HS256 because `SUPABASE_JWT_SECRET` is set, so real
+ES256 tokens would have been rejected. Fixed in `backend/app/core/security.py`:
+
+- token header `alg` selects the path (`HS256` → configured secret;
+  `RS256/ES256` → JWKS); other algorithms rejected;
+- issuer auto-derived from `SUPABASE_URL` as `<url>/auth/v1` when
+  `SUPABASE_JWT_ISSUER` is empty (`Settings.effective_supabase_issuer`);
+- tampered/expired/unknown-`kid` tokens rejected.
+
+| Check | Exit | Result |
+|---|---|---|
+| `uv run pytest tests/unit/test_security.py -p no:warnings` | 0 | **12 passed** (6 new: ES256-with-legacy-secret accepted, tampered ES256, expired ES256, unknown kid, HS256 still accepted, unsupported `HS512` rejected) |
+| inline synthetic-token probe against real settings | 0 | real JWKS: 1 ES256 key; issuer derived correctly; synthetic ES256 with real `kid` **rejected**; synthetic HS256 with configured secret **accepted**; tampered/expired HS256 **rejected** |
+
+**Closed in follow-up (2026-12-08).** Omar added `SUPABASE_TEST_EMAIL` /
+`SUPABASE_TEST_PASSWORD` to `.env`. A real password-grant token was obtained
+(HTTP **200**, `alg=ES256`, `aud=authenticated`, expected issuer). Through the
+running API with `AUTH_MODE=supabase`:
+
+| Check | Result |
+|---|---|
+| `GET /api/v1/me/context` with real token | **200**; one subject in context |
+| `GET /api/v1/lessons` with real token | **200**; 1 lesson |
+| same context request with one signature character changed | **401** |
+
+The synthetic-token checks above remain as regression evidence; they are no
+longer the only evidence for T005.
+
+### Frontend Supabase auth path (T021) — verified in follow-up
+
+Built and checked with `NEXT_PUBLIC_AUTH_MODE=supabase` plus the project URL and
+anon key (values injected from `.env`; not printed):
+
+| Command | Exit | Result |
+|---|---|---|
+| `npm ci --no-audit --no-fund` | 0 | 75 packages |
+| `npm run typecheck` | 0 | clean |
+| `npm run build` | 0 | 6 routes compiled; `/login` prerendered |
+| `npm test` | 0 | **6 passed** |
+| built `/login` HTML check | — | contains `type="password"` and `كلمة المرور` (Supabase mode branch) |
+
+`frontend/src/lib/auth.ts` uses `supabase.auth.signInWithPassword` and sends the
+session token to FastAPI only.
+
+**Follow-up closure (2026-12-08).** The Supabase DB was empty (0 years, 0
+lessons), so `uv run python -m scripts.seed` was run (exit 0; year `2026/2027`,
+lesson «حرب أكتوبر 1973») and the test user was given a `students` row plus an
+active enrollment in the seeded year/term (exit 0). This is dev data only.
+
+`.env` was then set to `AUTH_MODE=supabase` and `NEXT_PUBLIC_AUTH_MODE=supabase`,
+the backend was started with `AUTH_MODE=supabase`, and a temporary headless
+Chromium (outside the repo) opened the real `/login` page:
+
+| Check | Result |
+|---|---|
+| `/login` rendered password field | yes (`type="password"`, Arabic label) |
+| Supabase `POST /auth/v1/token` from the page | **200** |
+| Final URL after submit | `http://localhost:3000/lessons` |
+| Lesson cards | **1** — «حرب أكتوبر 1973» |
+| Error alerts | none |
+| localStorage | `sb-<ref>-auth-token`, `edu.token` |
+
+Screenshot: `/tmp/opencode/t021-lessons.png` (temporary, outside the repo).
+After the run, both `.env` values were restored to `dev`, and the temporary
+backend/frontend processes were stopped.
+
+| Follow-up command / probe | Exit | Result |
+|---|---|---|
+| `uv run python -m scripts.seed` | 0 | year `2026/2027`, grade, term and «حرب أكتوبر 1973» created |
+| inline student/enrollment setup | 0 | test user linked to seeded year/term |
+| Supabase password grant | 0 | **200**, ES256 token |
+| `GET /api/v1/me/context` (real token) | 0 | **200** |
+| `GET /api/v1/lessons` (real token) | 0 | **200**, 1 lesson |
+| tampered token | 0 | **401** |
+| `npm run dev` + real `/login` browser run | 0 | `lesson_cards=1` |
+| restore `.env` to dev + stop servers | 0 | `AUTH_MODE=dev`, `NEXT_PUBLIC_AUTH_MODE=dev` |
+
+### Full checks after changes
+
+| Command | Exit | Result |
+|---|---|---|
+| `uv run pytest -p no:warnings` | 0 | **87 passed** (81 + 6 new security tests) |
+| `uv run ruff check .` | 0 | All checks passed |
+| `uv run mypy app` | 0 | Success: no issues found in 31 source files |
+
+### Files changed for V1.2
+
+- `.env` (untracked) — pooler URL with `postgresql+psycopg` + `sslmode=require`; auth modes switched to `supabase` for the follow-up and restored to `dev`
+- `backend/app/core/security.py` — algorithm dispatch, JWKS/HS256 split, issuer check
+- `backend/app/core/settings.py` — `effective_supabase_issuer`
+- `backend/tests/unit/test_security.py` — 6 ES256/HS256 dispatch tests
+- `backend/scripts/supabase_probe.py` — T001–T004 read-only probe
+- `docs/supabase_roles.sql` — proposed `app_migrator`/`app_backend` grants (not run)
+- `specs/001-student-text-learning/verification.md` — this evidence
+
+### Residual-risk update (V1.2)
+
+- Items 1–3 are reduced for **connectivity and schema**: the schema now exists on
+  Supabase PostgreSQL 17.12 and the async psycopg path is proven.
+- T003 remains a real risk: runtime uses `postgres` (CREATEDB/CREATEROLE/
+  BYPASSRLS, DDL allowed). Do not treat the current DB as least privilege.
+- T005/T021 are now proven with a real Supabase user (password grant, API
+  **200**/**401**, real browser sign-in, lesson card rendered). T003 remains the
+  open V1.2 item.
+- Supabase now contains seeded dev data (one year/grade/term/lesson) plus the
+  test user's student row and active enrollment; this is intentional
+  verification data, not production data.
+- RLS is disabled on every table. That is the recorded stance, not an accident;
+  enabling it later must account for `postgres` having `BYPASSRLS`.
+
+### V1.2 follow-up part 2 — T003 preparation (Claude, 2026-12-08)
+
+Done by Claude at Omar's request after the OpenCode follow-up. Nothing was run
+against Supabase except the read-only `alembic current`.
+
+- `MIGRATION_DATABASE_URL` (optional) added to `Settings`
+  (`effective_migration_database_url`) and `.env.example`. `backend/alembic/env.py`
+  uses it when set, otherwise `DATABASE_URL`, and escapes `%` for configparser
+  (URL-encoded passwords). The runtime engine still reads only `DATABASE_URL`.
+- `docs/supabase_roles.sql`: adds `grant app_migrator to postgres;` (on Supabase
+  `postgres` is not a superuser and must be a member to `ALTER ... OWNER TO` and
+  `ALTER DEFAULT PRIVILEGES FOR ROLE app_migrator`), and revokes the leftover
+  `TRUNCATE/TRIGGER/REFERENCES` from `anon`/`authenticated`. **Still not executed.**
+
+| Command | Exit | Result |
+|---|---|---|
+| `uv run pytest tests/unit/test_migration_url.py -p no:warnings` | 0 | **3 passed** (fallback; override; a real `alembic upgrade head` writes only to the migration DB, not the runtime DB, with `%` in the path) |
+| `uv run pytest -p no:warnings` | 0 | **90 passed** |
+| `uv run ruff check .` | 0 | All checks passed |
+| `uv run mypy app` | 0 | no issues in 31 source files |
+| `uv run alembic current` (Supabase, no `MIGRATION_DATABASE_URL`) | 0 | `0003 (head)` — fallback unchanged |
+
+**To close T003 (Omar):** run `docs/supabase_roles.sql` in the Supabase SQL editor
+with two new passwords; set `DATABASE_URL` → `app_backend.<ref>` and
+`MIGRATION_DATABASE_URL` → `app_migrator.<ref>` in `.env`; then re-run
+`uv run python -m scripts.supabase_probe --only roles` and expect
+`ddl_allowed_for_runtime_role=false` with all role flags false.
+
+### T003 closed — least-privilege roles applied (Claude, 2026-12-08)
+
+`docs/supabase_roles.sql` was applied to the Supabase dev project as `postgres`, in
+one transaction, with passwords injected from the untracked `.env` (the tracked
+file keeps its placeholders). First attempt failed and rolled back:
+`permission denied to alter role` — on Supabase `postgres` cannot touch the
+SUPERUSER attribute, so the `alter role ... nosuperuser ...` lines were removed
+(new roles already default to all flags off; verified below).
+
+| Check | Result |
+|---|---|
+| apply SQL (second attempt) | committed |
+| `app_backend` / `app_migrator` flags (super, createdb, createrole, bypassrls) | all `false` |
+| public tables owned by `app_migrator` | 16 of 16 |
+| table grants left for `anon` / `authenticated` | 0 |
+| `supabase_probe --only roles` (runtime = `app_backend`), exit 0 | `can_create_in_public=false`; `ddl_allowed_for_runtime_role=false`; `permission denied for schema public` |
+| `alembic current` / `alembic check` as `app_migrator` | `0003 (head)` / no new operations |
+
+### Docker run against Supabase (tut_002, compose project `edu_saas_v12`)
+
+`AUTH_MODE=supabase`, `NEXT_PUBLIC_AUTH_MODE=supabase`, `SEED_DEMO_DATA=false`,
+`COMPOSE_DATABASE_URL` = runtime `app_backend` URL (shell overrides; `.env` stays dev).
+`docker compose -p edu_saas_v12 up -d --build --wait` → exit 0, both services healthy;
+container migrations ran as `app_migrator`.
+
+| Check | Result |
+|---|---|
+| Supabase password grant (test user) | 200 |
+| `GET /me/context`, `GET /lessons` (real token) | 200, 200 (1 lesson) |
+| tampered token / no token | 401 / 401 |
+| `POST /dev/login` in supabase mode | 403 `dev_auth_disabled` |
+| new conversation + message as `app_backend` (writes) | 201, 200; 2 messages stored (student, tutor) |
+| frontend `/login` | 200, password field present (Supabase mode) |
