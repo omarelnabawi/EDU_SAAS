@@ -9,7 +9,7 @@ Legend: 🟥 needs Omar's decision · 🟨 acceptable deviation, please confirm 
 
 ---
 
-## 🟥 D-1 — Phase 2 was started without closing the Phase 0 gate
+## 🟩 D-1 — Phase 2 was started without closing the Phase 0 gate (closed 2026-12-09)
 
 **What happened.** T001–T005 require a live Supabase project (connection mode,
 driver verification, role audit, RLS audit, token verification). No credentials
@@ -24,6 +24,10 @@ are isolated behind `.env` settings and are listed as **PENDING** in
 **Why it is flagged.** `tasks.md` says no Phase 2 task may start before the gate
 closes. This is a deliberate bypass to deliver a demo. **Omar must either approve
 the bypass or require the gate to be closed before the next feature.**
+
+**Resolution (2026-12-09).** V1.2 executed T001–T005 and T021 on the real
+Supabase dev project; Omar recorded **GO** for T010. The gate is closed. Evidence:
+`specs/001-student-text-learning/verification.md` (V1.2 section and Gate record).
 
 ---
 

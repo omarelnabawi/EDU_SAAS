@@ -63,6 +63,60 @@ async def _get_jwks(settings: Settings) -> list[dict]:
     return keys
 
 
+def _unverified_header(token: str) -> dict[str, object]:
+    try:
+        return jwt.get_unverified_header(token)
+    except jwt.PyJWTError as exc:
+        raise Unauthorized("رمز الدخول غير صالح.") from exc
+
+
+def _decode_hs256(token: str, settings: Settings) -> AuthenticatedUser:
+    issuer = settings.effective_supabase_issuer
+    try:
+        payload = jwt.decode(
+            token,
+            settings.supabase_jwt_secret,
+            algorithms=["HS256"],
+            audience=settings.supabase_jwt_audience or None,
+            issuer=issuer,
+            options={"verify_iss": bool(issuer)},
+        )
+    except jwt.PyJWTError as exc:
+        raise Unauthorized("رمز الدخول غير صالح.") from exc
+    return _to_user(payload, "supabase")
+
+
+async def _decode_jwks(
+    token: str, header: dict[str, object], settings: Settings
+) -> AuthenticatedUser:
+    kid = header.get("kid")
+    keys = await _get_jwks(settings)
+    signing_key = next((k for k in keys if kid is None or k.get("kid") == kid), None)
+    if signing_key is None:
+        raise Unauthorized("مفتاح التحقق غير معروف.")
+
+    # Supabase "new signing keys" are ES256 (EC P-256) by default; legacy
+    # asymmetric projects use RS256. PyJWK builds the right key type from the JWK.
+    try:
+        public_key = jwt.PyJWK(signing_key).key
+    except jwt.PyJWTError as exc:
+        raise Unauthorized("مفتاح التحقق غير صالح.") from exc
+
+    issuer = settings.effective_supabase_issuer
+    try:
+        payload = jwt.decode(
+            token,
+            public_key,
+            algorithms=["RS256", "ES256"],
+            audience=settings.supabase_jwt_audience or None,
+            issuer=issuer,
+            options={"verify_iss": bool(issuer)},
+        )
+    except jwt.PyJWTError as exc:
+        raise Unauthorized("رمز الدخول غير صالح.") from exc
+    return _to_user(payload, "supabase")
+
+
 async def verify_token(token: str, settings: Settings) -> AuthenticatedUser:
     if settings.auth_mode == "dev":
         try:
@@ -77,49 +131,21 @@ async def verify_token(token: str, settings: Settings) -> AuthenticatedUser:
             raise Unauthorized("رمز الدخول غير صالح.") from exc
         return _to_user(payload, "dev")
 
-    if settings.supabase_jwt_secret:
-        try:
-            payload = jwt.decode(
-                token,
-                settings.supabase_jwt_secret,
-                algorithms=["HS256"],
-                audience=settings.supabase_jwt_audience or None,
-                options={"verify_iss": False},
-            )
-        except jwt.PyJWTError as exc:
-            raise Unauthorized("رمز الدخول غير صالح.") from exc
-        return _to_user(payload, "supabase")
+    header = _unverified_header(token)
+    algorithm = header.get("alg")
 
-    # Asymmetric verification against the project's JWKS endpoint.
-    try:
-        header = jwt.get_unverified_header(token)
-    except jwt.PyJWTError as exc:
-        raise Unauthorized("رمز الدخول غير صالح.") from exc
+    # The token header selects the verification key family. A project may keep
+    # a legacy HS256 secret while issuing ES256/RS256 tokens (Supabase "new
+    # signing keys"); preferring the secret would reject every real token.
+    if algorithm == "HS256":
+        if not settings.supabase_jwt_secret:
+            raise Unauthorized("إعداد التحقق غير مكتمل.")
+        return _decode_hs256(token, settings)
 
-    kid = header.get("kid")
-    keys = await _get_jwks(settings)
-    signing_key = next((k for k in keys if kid is None or k.get("kid") == kid), None)
-    if signing_key is None:
-        raise Unauthorized("مفتاح التحقق غير معروف.")
+    if algorithm in ("RS256", "ES256"):
+        return await _decode_jwks(token, header, settings)
 
-    # Supabase "new signing keys" are ES256 (EC P-256) by default; legacy
-    # asymmetric projects use RS256. PyJWK builds the right key type from the JWK.
-    try:
-        public_key = jwt.PyJWK(signing_key).key
-    except jwt.PyJWTError as exc:
-        raise Unauthorized("مفتاح التحقق غير صالح.") from exc
-    try:
-        payload = jwt.decode(
-            token,
-            public_key,
-            algorithms=["RS256", "ES256"],
-            audience=settings.supabase_jwt_audience or None,
-            issuer=settings.supabase_jwt_issuer or None,
-            options={"verify_iss": bool(settings.supabase_jwt_issuer)},
-        )
-    except jwt.PyJWTError as exc:
-        raise Unauthorized("رمز الدخول غير صالح.") from exc
-    return _to_user(payload, "supabase")
+    raise Unauthorized("خوارزمية التوقيع غير مدعومة.")
 
 
 def _to_user(payload: dict, auth_mode: str) -> AuthenticatedUser:
