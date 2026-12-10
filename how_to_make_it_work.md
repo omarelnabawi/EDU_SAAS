@@ -205,6 +205,23 @@ npm run dev
 | الإيميل | `student@example.com` |
 | السنة / الصف | 2026/2027 · الصف الثالث الإعدادي · الفصل الأول |
 | المادة / الدرس | الدراسات الاجتماعية · «حرب أكتوبر 1973» (نسخة 1 منشورة) |
+| الأدمن (V2) | `admin@example.com` (لازم يتعمل مرة واحدة بالأمر تحت) |
+
+### أول أدمن (V2) — مرة واحدة بس
+
+مفيش صفحة تسجيل أدمن، وده مقصود (R-7). من `backend/`:
+
+```bash
+# وضع التطوير: الـ id بيتحسب من الإيميل زي dev login
+uv run python -m scripts.bootstrap_admin --email admin@example.com --dev
+# مع Supabase: id المستخدم من Authentication → Users
+uv run python -m scripts.bootstrap_admin --user-id <uuid> --email <email>
+```
+
+الأمر بيطبع **اسم قاعدة البيانات** قبل ما يكتب، فاتأكد منه. وبيرفض لو فيه أدمن موجود بالفعل،
+والأدمنز التانيين بيتضافوا من صفحة «المسؤولون». داخل Docker:
+`docker exec edu_saas-backend-1 python -m scripts.bootstrap_admin --email admin@example.com --dev`.
+بعد الدخول بإيميل الأدمن، التطبيق بيفتح `/admin` لوحده.
 
 ---
 
@@ -225,7 +242,10 @@ docker compose down                 # إيقاف (البيانات تفضل)
 docker compose down -v              # إيقاف + مسح البيانات
 ```
 
-> Docker Desktop عندك موجود، لكن **تشغيل compose نفسه لسه ما اتجرّبش** في المراجعة دي.
+> اتجرّب فعلًا (2026-12-10): الاتنين healthy، والـ E2E عدّى 8/8.
+> ⚠️ جوه Docker، `MIGRATION_DATABASE_URL` و`BOOTSTRAP_DATABASE_URL` بيتصفّروا عن قصد
+> (يعني يستخدموا `DATABASE_URL`)، عشان الـ migrations متروحش لـ Supabase بالغلط. لو عايز
+> تستهدف قاعدة تانية، استخدم `COMPOSE_MIGRATION_DATABASE_URL` صراحةً.
 
 ---
 
