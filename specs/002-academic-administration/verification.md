@@ -27,11 +27,11 @@ given beforehand). Environment: WSL2, Python 3.12.15 (`uv`), PostgreSQL 16 + pgv
 | T045 / SC-005 | `pytest tests/integration/test_admin_enrollment.py` | 0 | one open enrollment, history count = operations, failure after history insert changes nothing |
 | T046 / SC-003 | `pytest tests/postgres/test_concurrency.py` (PG) | 0 | **50 concurrent enrollments → exactly 1 success, 49 `enrollment_conflict`** |
 | T050/T051 / SC-006 | transfers tests (SQLite + PG) | 0 | self-approval refused; concurrent approvals → one 200 + one `request_not_pending`; mid-approval failure leaves 0 half-applied transfers |
-| Full suite | `uv run pytest` | 0 | **161 passed, 3 skipped** (SQLite; the 3 are PG-only) |
-| Full suite on PG | `TEST_POSTGRES_URL=… uv run pytest` | 0 | **164 passed** |
+| Full suite | `uv run pytest` | 0 | **163 passed, 3 skipped** (SQLite; the 3 are PG-only) — after the convergence pass |
+| Full suite on PG | `TEST_POSTGRES_URL=… uv run pytest` | 0 | **166 passed** |
 | Lint / types | `ruff check .` / `mypy app` | 0 / 0 | clean / no issues (52 files) |
 | Frontend | `npx tsc --noEmit` / `npx vitest run` | 0 / 0 | clean / 6 passed |
-| E2E (Docker stack) | `./e2e/run.sh` | 0 | **8/8** (student + admin journeys, desktop + phone) |
+| E2E (Docker stack) | `./e2e/run.sh` | 0 / 1 | **8/8** at 02:55; final run 9/10: the one failure was the tutor reply (502) after the Groq free daily cap was hit (quota, not code). RTL check 2/2 |
 | T053 / SC-009 | `python -m scripts.measure_admin_performance` (5 curricula, 50 offerings, 2,000 lessons) | 0 | tree p95 120 ms; lists/search p95 ≤ 7 ms; student endpoints p95 ≤ 30 ms (target ≤ 2 s). `docs/performance_admin.json` |
 | T054 / SC-008 | phone + desktop screenshots of structure, draft editor, student page (E2E) | — | RTL correct on the screens reviewed; a full review of every page is still Omar's |
 | T057 quickstart §1 | covered verbatim by `test_migration_backfill.py` on PG (0003 data → head → snapshot equal → round trip) | 0 | PASS |
