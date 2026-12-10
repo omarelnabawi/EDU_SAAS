@@ -16,6 +16,10 @@ services:
       AUTH_MODE: ${AUTH_MODE:-dev}
       # Container path; override DATABASE_URL in .env for Supabase PostgreSQL.
       DATABASE_URL: ${COMPOSE_DATABASE_URL:-sqlite+aiosqlite:////data/demo.db}
+      # Never inherit .env's migration/bootstrap URLs (they may point at Supabase):
+      # empty means "use DATABASE_URL". Set COMPOSE_* explicitly to target another DB.
+      MIGRATION_DATABASE_URL: ${COMPOSE_MIGRATION_DATABASE_URL:-}
+      BOOTSTRAP_DATABASE_URL: ${COMPOSE_BOOTSTRAP_DATABASE_URL:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       AI_PROVIDER: ${AI_PROVIDER:-mock}
       RUN_MIGRATIONS: "true"
