@@ -170,3 +170,19 @@ export interface EnrollmentRow {
   term_label: string | null;
   history: HistoryEntry[] | null;
 }
+
+export interface TransferRequest {
+  id: string;
+  source_enrollment_id: string;
+  target_curriculum_version_id: string;
+  target_offering_id: string | null;
+  target_offering_term_id: string | null;
+  status: "pending" | "approved" | "rejected";
+  submitted_by: string;
+  decided_by: string | null;
+  reason: string;
+  decision_reason: string | null;
+  decided_at: string | null;
+  target_enrollment_id: string | null;
+  created_at: string;
+}

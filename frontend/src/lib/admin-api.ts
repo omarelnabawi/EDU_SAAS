@@ -9,6 +9,7 @@ import type {
   Curriculum,
   EnrollmentRow,
   StudentRow,
+  TransferRequest,
   CurriculumVersion,
   Grade,
   Paged,
@@ -94,6 +95,23 @@ export const adminApi = {
     api.post<EnrollmentRow>(`${base}/enrollments/${id}/${action}`, { reason: reason || null }),
   changeTerm: (id: string, offering_term_id: string, reason: string) =>
     api.post<EnrollmentRow>(`${base}/enrollments/${id}/change-term`, { offering_term_id, reason }),
+
+  // Transfers (four-eyes)
+  transfers: (status?: string) =>
+    api.get<Paged<TransferRequest>>(`${base}/transfer-requests${status ? `?status=${status}` : ""}`),
+  submitTransfer: (source_enrollment_id: string, target_curriculum_version_id: string, reason: string) =>
+    api.post<TransferRequest>(`${base}/transfer-requests`, {
+      source_enrollment_id,
+      target_curriculum_version_id,
+      reason,
+    }),
+  approveTransfer: (id: string, target_offering_term_id: string, decision_reason: string) =>
+    api.post<unknown>(`${base}/transfer-requests/${id}/approve`, {
+      target_offering_term_id,
+      decision_reason: decision_reason || null,
+    }),
+  rejectTransfer: (id: string, decision_reason: string) =>
+    api.post<TransferRequest>(`${base}/transfer-requests/${id}/reject`, { decision_reason }),
 };
 
 export const ENROLLMENT_STATUS_LABEL: Record<string, { text: string; tone: string }> = {
@@ -148,6 +166,9 @@ export function auditActionLabel(action: string): string {
     "enrollment.reactivated": "إعادة تفعيل تسجيل",
     "enrollment.closed": "إغلاق تسجيل",
     "enrollment.term_changed": "تغيير فصل الطالب",
+    "transfer.submit": "طلب نقل طالب",
+    "transfer.approve": "الموافقة على نقل",
+    "transfer.reject": "رفض طلب نقل",
   };
   return labels[action] ?? action;
 }

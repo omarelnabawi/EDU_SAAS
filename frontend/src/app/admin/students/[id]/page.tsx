@@ -30,6 +30,9 @@ export default function StudentPage() {
   const [versions, setVersions] = useState<CurriculumVersion[]>([]);
   const [pick, setPick] = useState({ curriculum: "", version: "", offering: "", term: "" });
   const [pickTree, setPickTree] = useState<VersionTree | null>(null);
+  // Transfer request (four-eyes: another admin approves it on /admin/transfers)
+  const [transfer, setTransfer] = useState<{ id: string; version: string; reason: string } | null>(null);
+  const [activeVersions, setActiveVersions] = useState<CurriculumVersion[]>([]);
 
   const load = useCallback(async () => {
     const rows = (await adminApi.studentEnrollments(id)).items;
@@ -37,7 +40,10 @@ export default function StudentPage() {
     const versionIds = [...new Set(rows.map((r) => r.curriculum_version_id).filter(Boolean))] as string[];
     const loaded = await Promise.all(versionIds.map(async (v) => [v, await adminApi.tree(v)] as const));
     setTrees(Object.fromEntries(loaded));
-    setCurricula((await adminApi.curricula()).items);
+    const allCurricula = (await adminApi.curricula()).items;
+    setCurricula(allCurricula);
+    const lists = await Promise.all(allCurricula.map((c) => adminApi.versions(c.id)));
+    setActiveVersions(lists.flatMap((l) => l.items).filter((v) => v.status === "active"));
   }, [id]);
   const { busy, error, notice, run } = useAdminAction(load);
 
@@ -96,6 +102,35 @@ export default function StudentPage() {
                   </button>
                 ))}
               </div>
+            ) : null}
+
+            {open(row) ? (
+              transfer?.id === row.id ? (
+                <form className="row inline-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void run(() => adminApi.submitTransfer(row.id, transfer.version, transfer.reason),
+                      "تم تقديم طلب النقل. يجب أن يوافق عليه مسؤول آخر من صفحة «طلبات النقل».")
+                      .then((ok) => ok && setTransfer(null));
+                  }}>
+                  <select aria-label="نسخة المنهج المستهدفة" required value={transfer.version}
+                    onChange={(e) => setTransfer({ ...transfer, version: e.target.value })}>
+                    <option value="">نسخة المنهج المستهدفة</option>
+                    {activeVersions.filter((v) => v.id !== row.curriculum_version_id).map((v) => (
+                      <option key={v.id} value={v.id}>{v.version_label}</option>
+                    ))}
+                  </select>
+                  <input aria-label="سبب النقل" placeholder="سبب النقل (مطلوب)" required value={transfer.reason}
+                    onChange={(e) => setTransfer({ ...transfer, reason: e.target.value })} />
+                  <button className="btn btn-gold" type="submit" disabled={busy}>تقديم الطلب</button>
+                  <button className="btn btn-ghost" type="button" onClick={() => setTransfer(null)}>إلغاء</button>
+                </form>
+              ) : (
+                <button className="btn btn-ghost" type="button" style={{ alignSelf: "flex-start" }}
+                  onClick={() => setTransfer({ id: row.id, version: "", reason: "" })}>
+                  طلب نقل إلى منهج آخر
+                </button>
+              )
             ) : null}
 
             {pending?.id === row.id ? (

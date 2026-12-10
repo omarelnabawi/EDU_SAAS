@@ -9,6 +9,7 @@ import { signOut } from "@/lib/auth";
 const NAV = [
   { href: "/admin", label: "نظرة عامة" },
   { href: "/admin/students", label: "الطلاب والتسجيل" },
+  { href: "/admin/transfers", label: "طلبات النقل" },
   { href: "/admin/structure", label: "المناهج ونسخها" },
   { href: "/admin/reference", label: "الأعوام والصفوف والمواد" },
   { href: "/admin/admins", label: "المسؤولون" },
