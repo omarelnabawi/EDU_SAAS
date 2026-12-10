@@ -41,6 +41,20 @@ error body `{ "error": { "code", "message" } }`, Arabic-safe messages).
 | 409 | `request_not_pending` | already decided (FR-024) |
 | 409 | `last_admin` | revoking the last active admin (FR-004) |
 
+Codes added during implementation (2026-12-10, 002 T066; same envelope, Arabic message):
+
+| HTTP | code | When |
+|---|---|---|
+| 409 | `version_incomplete` | activate a version that has no offering with a term (FR-012) |
+| 409 | `already_revoked` | revoke an admin who is already revoked |
+| 409 | `invalid_enrollment_transition` | also: transfer from an enrollment that is no longer open |
+| 422 | `reason_required` | suspend, close, change term, transfer submit or reject without a reason (FR-018, FR-024) |
+| 422 | `version_not_active` | enroll into an offering whose version is not active (FR-012) |
+| 422 | `archived_target` | enroll into an archived offering, curriculum or country (FR-013) |
+| 422 | `order_mismatch` | a reorder list that is not exactly the current items once each |
+| 422 | `year_dates_invalid` | academic year end not after its start |
+| 422 | `invalid_kind` | prerequisite kind outside required/recommended/related |
+
 ## Endpoints
 
 ### Identity

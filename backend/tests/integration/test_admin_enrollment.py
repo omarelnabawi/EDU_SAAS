@@ -265,3 +265,27 @@ async def test_student_search_exposes_no_learning_data(client, database, admin) 
     assert found.status_code == 200
     (row,) = found.json()["items"]
     assert set(row) == {"id", "email", "display_name", "status"}
+
+
+@pytest.mark.asyncio
+async def test_archived_curriculum_refuses_new_enrollments(client, database, admin) -> None:
+    """FR-013 (002 T062): archived items are kept but closed to new enrollments."""
+    seeded = await seed_world(database)
+    await client.post(
+        f"{BASE}/enrollments/{seeded['enrollment_id']}/close",
+        headers=admin,
+        json={"reason": "إغلاق للاختبار"},
+    )
+    curricula = (await client.get(f"{BASE}/curricula", headers=admin)).json()["items"]
+    await client.post(f"{BASE}/curricula/{curricula[0]['id']}/archive", headers=admin)
+    refused = await client.post(
+        f"{BASE}/enrollments",
+        headers=admin,
+        json={
+            "student_id": str(seeded["student_id"]),
+            "offering_id": str(seeded["offering_id"]),
+            "active_offering_term_id": str(seeded["term_id"]),
+        },
+    )
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "archived_target"

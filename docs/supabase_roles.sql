@@ -106,8 +106,20 @@ revoke truncate, trigger, references on all tables in schema public from anon, a
 -- tables, so apply these revokes after each migration that adds an
 -- append-only table (or switch mutable grants to an explicit per-table list).
 --
--- 002 approval #5 also adds an `app_bootstrap` role (read-only on auth.users,
--- no application DML) once these roles exist; it is not defined here.
+-- 002 R-7 / T063: `app_bootstrap` is used ONLY by
+-- `python -m scripts.bootstrap_admin` (BOOTSTRAP_DATABASE_URL). It can create the
+-- first admin and its audit row, and nothing else. NOT applied yet: Omar runs it
+-- (as postgres, with a real password in a local copy) after the 002 migrations:
+--
+--   create role app_bootstrap login password 'REPLACE_WITH_APP_BOOTSTRAP_PASSWORD'
+--     nosuperuser nocreatedb nocreaterole nobypassrls;
+--   grant connect on database postgres to app_bootstrap;
+--   grant usage on schema public to app_bootstrap;
+--   grant select, insert on public.admin_users to app_bootstrap;
+--   grant insert on public.admin_audit_log to app_bootstrap;
+--   -- The script runs LOCK TABLE admin_users IN EXCLUSIVE MODE, which PostgreSQL
+--   -- allows only with UPDATE, DELETE or TRUNCATE; UPDATE is the narrowest:
+--   grant update on public.admin_users to app_bootstrap;
 
 -- 7. Verification (read-only; expected output described) --------------------
 -- select current_user;                          -- run as app_backend -> app_backend

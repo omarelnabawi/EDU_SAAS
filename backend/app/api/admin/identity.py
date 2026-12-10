@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 
+from app.api.admin.paging import PageParams, page
 from app.api.admin.schemas import AdminList, AdminMe, AdminOut, GrantAdmin
 from app.core.deps import admin_write_session, get_db, require_admin
 from app.modules.admin import service
@@ -32,8 +33,11 @@ async def admin_me(admin: AdminUser = Depends(require_admin)) -> AdminMe:
 
 
 @router.get("/admins", response_model=AdminList)
-async def list_admins(session: AsyncSession = Depends(get_db)) -> AdminList:
-    return AdminList(items=[_out(row) for row in await service.list_admins(session)])
+async def list_admins(
+    params: PageParams = Depends(), session: AsyncSession = Depends(get_db)
+) -> AdminList:
+    rows = await service.list_admins(session)
+    return AdminList(**page(rows, params, text=lambda r: r.email, render=_out))
 
 
 @router.post("/admins", response_model=AdminOut, status_code=201)

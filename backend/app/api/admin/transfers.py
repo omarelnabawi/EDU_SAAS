@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
+from app.api.admin.paging import PageParams, page
 from app.core.deps import admin_write_session, get_db, require_admin
 from app.modules.admin.models import AdminUser
 from app.modules.enrollment import transfers
@@ -68,11 +69,13 @@ def _out(row: TransferRequest) -> TransferOut:
 
 
 @router.get("/transfer-requests")
-async def list_requests(status: str | None = None, session: AsyncSession = Depends(get_db)) -> dict:
-    return {
-        "items": [_out(r) for r in await transfers.list_requests(session, status)],
-        "next_cursor": None,
-    }
+async def list_requests(
+    status: str | None = None,
+    params: PageParams = Depends(),
+    session: AsyncSession = Depends(get_db),
+) -> dict:
+    rows = await transfers.list_requests(session, status)
+    return page(rows, params, text=lambda r: r.reason, render=_out)
 
 
 @router.post("/transfer-requests", status_code=201, response_model=TransferOut)

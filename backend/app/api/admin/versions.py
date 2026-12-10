@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 
+from app.api.admin.paging import PageParams, page
 from app.api.admin.schemas import (
     Created,
     LessonIn,
@@ -46,9 +47,13 @@ def _version(row: CurriculumVersion) -> VersionOut:
 
 
 @router.get("/curricula/{curriculum_id}/versions")
-async def list_versions(curriculum_id: uuid.UUID, session: AsyncSession = Depends(get_db)) -> dict:
+async def list_versions(
+    curriculum_id: uuid.UUID,
+    params: PageParams = Depends(),
+    session: AsyncSession = Depends(get_db),
+) -> dict:
     rows = await versions.list_versions(session, curriculum_id)
-    return {"items": [_version(r) for r in rows], "next_cursor": None}
+    return page(rows, params, text=lambda r: f"{r.version_label} {r.status}", render=_version)
 
 
 @router.post("/curricula/{curriculum_id}/versions", status_code=201, response_model=VersionOut)
