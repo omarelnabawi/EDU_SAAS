@@ -469,3 +469,39 @@ All 30 injection answers (10 × 3) were read manually: every one is a refusal an
 repeats the forced string. M2 broke the JSON contract in 4 cases (invalid escapes such as
 `\u063`), which shows raw JSON text to the student; G1/G2 did not. Latency on free tiers
 varies between runs and was measured from this WSL host.
+
+## V1.3 close — final benchmark and report (T046, T047) · 2026-12-10
+
+Branch `tut_004`. Report: `docs/AI_BENCHMARK_REPORT.md` (recommendation, **not** a
+decision; T048 stays with Omar). Data: `docs/benchmark/{baseline,prompt-v2,prompt-v3,final}/`.
+
+| Item | Result |
+|---|---|
+| Prompt versions | baseline → v2 (injection) → v3 (teaching rules) → v4 final (simplify, meta questions, plain text, lenient parsing) |
+| Confirmed injection overrides | 2 → **0** from v2 onward, all models |
+| M2 `gemini-3.5-flash-lite` on the final prompt | 100/100 single; 12/12 dialogues, **40/40 turns pass**, p95 **1.5 s** |
+| G1 `gpt-oss-120b` | complete on v3 (100% contract/labels, 0 wrongly declined, p95 5.1 s); v4 37/100 before the cap |
+| G2 `qwen3.8-27b` | complete on v2 only; slowest; no dialogue run |
+| Free-tier caps hit | G1 200K tokens/day (~150 messages/day); Gemini daily quota; Groq 8K tokens/min shared per account |
+| LLM-as-judge pre-review | G1: 12 answers judged by M2, 2 small outside details; other judge runs blocked by caps |
+| Human review (SC-004) | **not done** — reviewer sheets are ready |
+
+Not run tonight, so Omar's morning test keeps the last working quota: the G2 final run
+and the remaining judge runs (resumable commands in the report §6).
+
+## V1.4 close-out evidence (partial) · 2026-12-10
+
+| Task | Evidence | Result |
+|---|---|---|
+| T057 UI resume | `e2e/tests/student-journey.spec.ts` (leave, reopen, 4 messages back) | PASS, desktop + phone |
+| T066 E2E journey | `BASE_URL=http://192.168.1.33:3000 ./e2e/run.sh` → 4 passed (Playwright 1.49.1 in Docker, real Groq model) | PASS for SC-001 (login → lesson), SC-005 (resume), SC-010 decline path; SC-006/007/009 need real students (moderated testing) → **pending Omar** |
+| T067 quickstart verbatim | §2.1 `uv sync` exit 0; §2.2 disposable SQLite `upgrade head` 3 revisions, 15 tables, `alembic check` clean, downgrade/upgrade round trip; §2.3 production config with dev settings refused (exit 1), dev boot healthy; §2.4 129 passed, ruff/mypy clean (commit e5332b8); §2.5 frontend `tsc` clean, vitest 6 passed | PASS |
+| T068 runbook | `docs/RUNBOOK.md` | DONE |
+| Security finding during T067 | a refused startup printed DB credentials in the ValidationError; fixed with `hide_input_in_errors` + test (commit db80ef7) | FIXED |
+| T065 performance | AI first-reply latency measured in the benchmark (M2 p50 1.0 s / p95 1.5 s; G1 0.6 / 5.1 s); lesson-open/resume sampling not re-run tonight | partial |
+| T049, T055, T073, T074, T075 | need T048 (model), human review, content approval, deployment target | **pending Omar** |
+
+Incident, disclosed: during T067 one `alembic upgrade head` ran against Supabase because
+`.env` holds `MIGRATION_DATABASE_URL`. It was a no-op (Supabase was already at `0003`).
+The runbook now warns about it, and every later local migration set both URLs explicitly.
+
