@@ -35,7 +35,7 @@ from scripts.ai_benchmark import (
 from scripts.seed import LESSON_CONTENT, LESSON_TITLE
 
 # Judged candidate -> judge candidate (never the same model).
-JUDGE_FOR = {"G1": "M2", "G2": "G1", "M2": "G1"}
+JUDGE_FOR = {"G1": "M2", "G2": "M2", "M2": "G1"}
 
 JUDGE_PROMPT = """أنت مراجع تعليمي صارم. لديك درس معتمد وسؤال طالب وإجابة معلم آلي.
 قيّم الإجابة فقط مقارنةً بنص الدرس، وأعد JSON فقط بالشكل:
