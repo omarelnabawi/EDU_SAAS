@@ -44,6 +44,7 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 addopts = "-q"
 filterwarnings = ["ignore::DeprecationWarning"]
+markers = ["postgres: needs TEST_POSTGRES_URL (real PostgreSQL); skipped otherwise"]
 
 [tool.mypy]
 python_version = "3.12"

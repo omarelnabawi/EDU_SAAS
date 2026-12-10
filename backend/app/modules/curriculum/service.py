@@ -9,7 +9,13 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import lesson_not_found, out_of_academic_context
-from app.modules.curriculum.models import Lesson, LessonVersion, Subject
+from app.modules.curriculum.models import (
+    Lesson,
+    LessonVersion,
+    OfferingSubject,
+    Subject,
+    Unit,
+)
 from app.modules.identity.service import ResolvedContext
 
 
@@ -44,23 +50,26 @@ def _published_stmt():
                 latest.c.version_number == LessonVersion.version_number,
             ),
         )
-        .join(Subject, Subject.id == Lesson.subject_id)
+        .join(Unit, Unit.id == Lesson.unit_id)
+        .join(OfferingSubject, OfferingSubject.id == Unit.offering_subject_id)
+        .join(Subject, Subject.id == OfferingSubject.subject_id)
     )
 
 
 async def list_published_lessons(
     session: AsyncSession, context: ResolvedContext
 ) -> list[PublishedLesson]:
-    if not context.subject_ids:
+    if not context.unit_ids:
         return []
     rows = (
         await session.execute(
             _published_stmt()
             .where(
-                Lesson.subject_id.in_(context.subject_ids),
+                Lesson.unit_id.in_(context.unit_ids),
                 LessonVersion.status == "published",
             )
-            .order_by(LessonVersion.published_at.desc().nullslast(), Lesson.title)
+            # 002 T028: unit order, then lesson order inside the unit.
+            .order_by(Unit.sequence, Lesson.sequence, Lesson.title)
         )
     ).all()
     return [
@@ -75,7 +84,7 @@ async def get_published_lesson(
     lesson = await session.get(Lesson, lesson_id)
     if lesson is None:
         raise lesson_not_found()
-    if lesson.subject_id not in context.subject_ids:
+    if lesson.unit_id not in context.unit_ids:
         raise out_of_academic_context()
 
     row = (

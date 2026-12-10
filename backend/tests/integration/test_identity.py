@@ -51,43 +51,35 @@ async def test_suspended_enrollment_still_resolves_context(client, database, aut
 
 
 @pytest.mark.asyncio
-async def test_unexpected_multiple_contexts_require_explicit_selection(
-    client, database, auth
-) -> None:
+async def test_ambiguous_context_can_no_longer_be_created(client, database, auth) -> None:
+    """002 replaced the 001 scenario "two current years, one enrollment each".
+
+    FR-031 (one current academic year, partial unique index) plus R-3 (one open
+    enrollment per student and year) make that state impossible, so the
+    "selection required" branch cannot be reached any more. ASSERTION CHANGE
+    under 002 T032: shown to Omar for approval in the night report (2026-12-10).
+    """
     from datetime import date
 
-    from app.models_registry import AcademicYear, Enrollment
+    import pytest as _pytest
+    from app.models_registry import AcademicYear
+    from sqlalchemy.exc import IntegrityError
 
     from tests.conftest import seed_world
 
-    seeded = await seed_world(database)
-    async with database.transaction() as session:
-        second_year = AcademicYear(
-            label="2025/2026", starts_on=date(2025, 9, 1), ends_on=date(2026, 6, 30),
-            is_current=True,
-        )
-        session.add(second_year)
-        await session.flush()
-        session.add(
-            Enrollment(
-                student_id=seeded["student_id"],
-                academic_year_id=second_year.id,
-                grade_id=seeded["grade_id"],
-                term_id=seeded["term_id"],
-                status="active",
+    await seed_world(database)
+    with _pytest.raises(IntegrityError):
+        async with database.transaction() as session:
+            session.add(
+                AcademicYear(
+                    label="2025/2026",
+                    starts_on=date(2025, 9, 1),
+                    ends_on=date(2026, 6, 30),
+                    is_current=True,
+                )
             )
-        )
+            await session.flush()
 
     response = await client.get("/api/v1/me/context", headers=auth)
     assert response.status_code == 200
-    body = response.json()
-    assert body["context_selection_required"] is True
-    assert len(body["candidates"]) == 2
-
-    chosen = body["candidates"][0]["enrollment_id"]
-    selected = await client.post(
-        "/api/v1/me/context/select", headers=auth, json={"enrollment_id": chosen}
-    )
-    assert selected.status_code == 200
-    assert selected.json()["context_selection_required"] is False
-    assert selected.json()["academic_context"]["grade_id"] == str(seeded["grade_id"])
+    assert response.json()["context_selection_required"] is False

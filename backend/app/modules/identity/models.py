@@ -1,13 +1,18 @@
-"""Identity module: students and enrollments."""
+"""Identity module: students (enrollments live in `modules/enrollment` since 002)."""
 
 from __future__ import annotations
 
 import uuid
+from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, UniqueConstraint, Uuid
+from sqlalchemy import CheckConstraint, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.base import Base, TimestampMixin
+
+if TYPE_CHECKING:
+    # Enrollment moved to the enrollment module in 002 (T010).
+    from app.modules.enrollment.models import Enrollment
 
 
 class Student(Base, TimestampMixin):
@@ -23,32 +28,4 @@ class Student(Base, TimestampMixin):
 
     __table_args__ = (
         CheckConstraint("status IN ('active', 'suspended', 'disabled')", name="ck_students_status"),
-    )
-
-
-class Enrollment(Base, TimestampMixin):
-    __tablename__ = "enrollments"
-
-    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    student_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("students.id", ondelete="RESTRICT"), nullable=False, index=True
-    )
-    academic_year_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("academic_years.id", ondelete="RESTRICT"), nullable=False
-    )
-    grade_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("grades.id", ondelete="RESTRICT"), nullable=False
-    )
-    term_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("terms.id", ondelete="RESTRICT"), nullable=False
-    )
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
-
-    student: Mapped[Student] = relationship(back_populates="enrollments")
-
-    __table_args__ = (
-        UniqueConstraint("student_id", "academic_year_id", name="uq_enrollment_student_year"),
-        CheckConstraint(
-            "status IN ('active', 'suspended', 'closed')", name="ck_enrollments_status"
-        ),
     )

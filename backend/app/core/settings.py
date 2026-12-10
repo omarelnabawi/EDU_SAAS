@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     # Optional DDL-capable URL used only by Alembic (e.g. the app_migrator role).
     # Empty means migrations use DATABASE_URL, as before.
     migration_database_url: str = ""
+    # Optional URL used only by scripts/bootstrap_admin.py (002 R-7, app_bootstrap).
+    # Empty means the bootstrap uses DATABASE_URL.
+    bootstrap_database_url: str = ""
 
     # --- authentication ----------------------------------------------------
     auth_mode: Literal["dev", "supabase"] = "dev"
@@ -68,7 +71,6 @@ class Settings(BaseSettings):
 
     # --- academic context --------------------------------------------------
     server_timezone: str = "Africa/Cairo"
-    default_academic_year_label: str = "2026/2027"
 
     # --- conversation memory / sessions ------------------------------------
     session_inactivity_minutes: int = Field(default=15, ge=1, le=24 * 60)

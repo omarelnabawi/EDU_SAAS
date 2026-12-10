@@ -14,17 +14,22 @@ from app.core.security import create_dev_token
 from app.core.settings import Settings
 from app.main import create_app
 from app.models_registry import (
+    AcademicOffering,
     AcademicYear,
     Base,
+    Country,
+    Curriculum,
     CurriculumVersion,
     Enrollment,
     Grade,
     Lesson,
     LessonVersion,
+    OfferingSubject,
+    OfferingTerm,
     SourceDocument,
     Student,
     Subject,
-    Term,
+    Unit,
 )
 from app.modules.tutor.provider import build_provider
 from sqlalchemy import select
@@ -122,26 +127,39 @@ async def seed_world(
         session.add_all([year, grade])
         await session.flush()
 
-        term = Term(
-            academic_year_id=year.id,
-            grade_id=grade.id,
-            label="الفصل الدراسي الأول",
+        # 002 approved model: country -> curriculum -> active version -> offering
+        # -> offering term -> offering subject -> unit -> lesson.
+        country = Country(code="EG", name_ar="مصر")
+        session.add(country)
+        await session.flush()
+        curriculum = Curriculum(country_id=country.id, name_ar="منهج وزارة التربية والتعليم")
+        session.add(curriculum)
+        await session.flush()
+        version = CurriculumVersion(
+            curriculum_id=curriculum.id, version_label="2026/2027", status="active"
+        )
+        session.add(version)
+        await session.flush()
+        offering = AcademicOffering(
+            academic_year_id=year.id, grade_id=grade.id, curriculum_version_id=version.id
+        )
+        session.add(offering)
+        await session.flush()
+        term = OfferingTerm(
+            offering_id=offering.id,
+            label_ar="الفصل الدراسي الأول",
+            sequence=1,
             starts_on=date(2026, 9, 1),
             ends_on=date(2027, 1, 31),
         )
-        version = CurriculumVersion(
-            country="EG",
-            curriculum_name="منهج وزارة التربية والتعليم",
-            version_label="2026/2027",
-            academic_year_id=year.id,
-        )
-        session.add_all([term, version])
+        subject = Subject(label="الدراسات الاجتماعية", code="social-studies")
+        session.add_all([term, subject])
         await session.flush()
-
-        subject = Subject(
-            grade_id=grade.id, curriculum_version_id=version.id, label="الدراسات الاجتماعية"
-        )
-        session.add(subject)
+        link = OfferingSubject(offering_term_id=term.id, subject_id=subject.id, sequence=1)
+        session.add(link)
+        await session.flush()
+        unit = Unit(offering_subject_id=link.id, title_ar="الوحدة الأولى", sequence=1)
+        session.add(unit)
         await session.flush()
 
         document = SourceDocument(
@@ -150,7 +168,13 @@ async def seed_world(
         session.add(document)
         await session.flush()
 
-        lesson = Lesson(subject_id=subject.id, slug="october-1973", title="حرب أكتوبر 1973")
+        lesson = Lesson(
+            unit_id=unit.id,
+            curriculum_version_id=version.id,
+            sequence=1,
+            slug="october-1973",
+            title="حرب أكتوبر 1973",
+        )
         session.add(lesson)
         await session.flush()
 
@@ -179,8 +203,8 @@ async def seed_world(
         enrollment = Enrollment(
             student_id=student_id,
             academic_year_id=year.id,
-            grade_id=grade.id,
-            term_id=term.id,
+            offering_id=offering.id,
+            active_offering_term_id=term.id,
             status=enrollment_status,
         )
         session.add(enrollment)
@@ -192,6 +216,8 @@ async def seed_world(
             "term_id": term.id,
             "curriculum_version_id": version.id,
             "subject_id": subject.id,
+            "offering_id": offering.id,
+            "unit_id": unit.id,
             "lesson_id": lesson.id,
             "lesson_version_id": lesson_version.id,
             "student_id": student_id,
