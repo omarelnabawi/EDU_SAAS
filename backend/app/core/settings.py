@@ -36,6 +36,9 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
+        # A failed validation must never print the loaded values: they include
+        # database passwords and API keys (found during the T067 runbook run).
+        hide_input_in_errors=True,
     )
 
     # --- runtime -----------------------------------------------------------

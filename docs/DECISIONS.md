@@ -201,6 +201,25 @@ the phase boundaries in the tasks. `alembic check` reports no drift; downgrade
 
 ---
 
+## 🟩 D-17 — AI context = rolling summary + every unsummarized message (Omar, 2026-12-10)
+
+**Problem seen live.** In a review quiz the tutor re-asked question 1. The AI
+request held the summary (rebuilt every 5 exchanges) and only the last 4 messages,
+so exchange 1 was in neither until the first summary at exchange 5.
+
+**Decision (Omar).** Keep the summary every 5 exchanges (FR-020). Each new
+summary = old summary + the 5 new exchanges. Every AI request sends the summary
+plus **all** messages after it, with no fixed cap (the 5-exchange interval
+bounds it, about 10 messages; FR-023 still holds). Right after a refresh the last
+exchange is still sent so a follow-up like «نعم» keeps its context. The summary
+may be longer: it must keep explained topics, every review question with the
+student's answer and whether it was right, confusions, and the last open offer.
+Recorded as FR-020a in `specs/001-student-text-learning/spec.md`. The resume
+view (FR-019, last 2–4 messages) is unchanged. Test:
+`tests/integration/test_memory_window.py`.
+
+---
+
 ## Summary
 
 | ID | Item | Type | Needs Omar |
@@ -212,3 +231,4 @@ the phase boundaries in the tasks. `alembic check` reports no drift; downgrade
 | D-5 | Stateless context selection | Contract deviation | Confirm |
 | D-6 | Additive context fields | Contract deviation | Confirm |
 | D-7…D-16 | Engineering details | Engineering | No |
+| D-17 | AI context: summary + all unsummarized messages | Spec amendment (FR-020a) | Decided by Omar |

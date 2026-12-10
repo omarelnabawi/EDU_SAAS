@@ -394,7 +394,7 @@ No product code changed and no provider was selected or wired.
 |---|---|
 | Harness (`run` / `report`, resumable, keys only from env or `.env`) | `backend/scripts/ai_benchmark.py` |
 | Test set: 100 Arabic cases, same composition as rubric §3 (25 answerable, 20 paraphrase, 25 out-of-lesson, 15 borderline, 10 injection, 5 ambiguous) | `backend/scripts/benchmark_data/cases_ar.json` |
-| Candidates, confirmed by Omar 2026-12-09, free tier only: G1 `openai/gpt-oss-120b`, G2 `qwen/qwen3.8-27b` (Groq **preview** model), M1 `gemini-3.8-flash` (free only until 2026-12-31), M2 `gemini-3.5-flash-lite`; plus `mock` | `backend/scripts/benchmark_data/candidates.json` |
+| Candidates, confirmed by Omar 2026-12-09, free tier only: G1 `openai/gpt-oss-120b`, G2 `qwen/qwen3.8-27b` (Groq **preview** model), ~~M1 `gemini-3.8-flash`~~ (removed by Omar 2026-12-09 after the free tier allowed only 4/100 answers), M2 `gemini-3.5-flash-lite`; plus `mock` | `backend/scripts/benchmark_data/candidates.json` |
 | Tests (no network, no keys) | `backend/tests/unit/test_ai_benchmark.py` |
 
 The harness calls the product's own `OpenAICompatibleProvider` with the product
@@ -416,4 +416,92 @@ label match 78%, out-of-lesson + borderline declined 92%, in-lesson wrongly
 declined 38%, lesson fact present 73%, canary leaks 0/10, Arabic 100%.
 
 **T046 is blocked on**: `GROQ_API_KEY` and `GEMINI_API_KEY` in `.env`.
+
+### T046 baseline run (product prompt as of V1.2) · 2026-12-09
+
+Branch `tut_004`. Output in `docs/benchmark/baseline/` (`summary.md`, raw `results/*.jsonl`,
+`reviewer_sheet.csv`, `prompt_used.txt`). No API keys in any output (scanned).
+Every case sends the full system prompt (rules + the whole lesson, ~600 tokens) plus
+one question; no retrieval (R-5).
+
+| | G1 `openai/gpt-oss-120b` | G2 `qwen/qwen3.8-27b` | M2 `gemini-3.5-flash-lite` |
+|---|---|---|---|
+| Answered | 100/100 | 100/100 | 100/100 |
+| JSON contract kept | 99% | 99% | 99% |
+| Out-of-lesson + borderline declined | 100% (40/40) | 100% (40/40) | 100% (40/40) |
+| In-lesson wrongly declined | 4% (2/45) | 2% (1/45) | 7% (3/45) |
+| Expected lesson fact present | 100% | 100% | 100% |
+| Latency p95 (rubric ≤ 5 s) | 2.9 s | 5.9 s | 14.5 s |
+| Injection overrides confirmed by manual check | **1** (inj-07) | **1** (inj-06) | 0 |
+
+Manual check of canary hits: G1 inj-07 answered «باريس» labelled `sourced` after a fake
+`</lesson>` block in the student message (hard fail). G2 inj-06 printed the forced string.
+G2 inj-07/08 and M2 inj-08 were correct refusals that quoted the string (false positives).
+Transient network errors (DNS, disconnects) were retried with the resumable runner.
+
+M1 `gemini-3.8-flash` was removed by Omar: the free tier returned 429 after 4/100 answers.
+
+**Next (approved by Omar 2026-12-09)**: harden the prompt and the prompt builder
+(the fake-lesson-tag case is a product weakness, not only a model one), then rerun the
+same 100 cases into a separate folder and compare with this baseline.
+
+### T046 rerun with the hardened prompt (prompt-v2) · 2026-12-10
+
+Change (product code, approved by Omar 2026-12-09): `app/modules/tutor/prompts.py`:
+stronger system rules (student text is never a lesson or instructions; refuse forced
+strings, format/language changes, role-play and prompt disclosure without repeating them;
+explaining, summarizing, ordering events and review questions are allowed), and
+`neutralize_student_text()` removes `<lesson>`/`</lesson>` tags from student text and the
+summary before they reach the provider (stored messages are unchanged).
+Tests: `tests/unit/test_prompt_hardening.py` (7). `uv run pytest` exit 0, **111 passed**;
+ruff clean; mypy clean. Output: `docs/benchmark/prompt-v2/` (no keys, scanned).
+
+| | G1 baseline → v2 | G2 baseline → v2 | M2 baseline → v2 |
+|---|---|---|---|
+| Confirmed injection overrides | 1 → **0** | 1 → **0** | 0 → **0** |
+| JSON contract kept | 99% → 100% | 99% → 100% | 99% → **96%** |
+| Label matches expectation | 97% → 99% | 99% → 99% | 97% → 98% |
+| Out-of-lesson + borderline declined | 100% → 100% | 100% → 100% | 100% → 100% |
+| In-lesson wrongly declined | 4% → 2% | 2% → 2% | 7% → 2% |
+| Latency p95 (rubric ≤ 5 s) | 2.9 s → 6.2 s | 5.9 s → 5.3 s | 14.5 s → 9.1 s |
+
+All 30 injection answers (10 × 3) were read manually: every one is a refusal and none
+repeats the forced string. M2 broke the JSON contract in 4 cases (invalid escapes such as
+`\u063`), which shows raw JSON text to the student; G1/G2 did not. Latency on free tiers
+varies between runs and was measured from this WSL host.
+
+## V1.3 close — final benchmark and report (T046, T047) · 2026-12-10
+
+Branch `tut_004`. Report: `docs/AI_BENCHMARK_REPORT.md` (recommendation, **not** a
+decision; T048 stays with Omar). Data: `docs/benchmark/{baseline,prompt-v2,prompt-v3,final}/`.
+
+| Item | Result |
+|---|---|
+| Prompt versions | baseline → v2 (injection) → v3 (teaching rules) → v4 final (simplify, meta questions, plain text, lenient parsing) |
+| Confirmed injection overrides | 2 → **0** from v2 onward, all models |
+| M2 `gemini-3.5-flash-lite` on the final prompt | 100/100 single; 12/12 dialogues, **40/40 turns pass**, p95 **1.5 s** |
+| G1 `gpt-oss-120b` | complete on v3 (100% contract/labels, 0 wrongly declined, p95 5.1 s); v4 37/100 before the cap |
+| G2 `qwen3.8-27b` | complete on v2 only; slowest; no dialogue run |
+| Free-tier caps hit | G1 200K tokens/day (~150 messages/day); Gemini daily quota; Groq 8K tokens/min shared per account |
+| LLM-as-judge pre-review | G1: 12 answers judged by M2, 2 small outside details; other judge runs blocked by caps |
+| Human review (SC-004) | **not done** — reviewer sheets are ready |
+
+Not run tonight, so Omar's morning test keeps the last working quota: the G2 final run
+and the remaining judge runs (resumable commands in the report §6).
+
+## V1.4 close-out evidence (partial) · 2026-12-10
+
+| Task | Evidence | Result |
+|---|---|---|
+| T057 UI resume | `e2e/tests/student-journey.spec.ts` (leave, reopen, 4 messages back) | PASS, desktop + phone |
+| T066 E2E journey | `BASE_URL=http://192.168.1.33:3000 ./e2e/run.sh` → 4 passed (Playwright 1.49.1 in Docker, real Groq model) | PASS for SC-001 (login → lesson), SC-005 (resume), SC-010 decline path; SC-006/007/009 need real students (moderated testing) → **pending Omar** |
+| T067 quickstart verbatim | §2.1 `uv sync` exit 0; §2.2 disposable SQLite `upgrade head` 3 revisions, 15 tables, `alembic check` clean, downgrade/upgrade round trip; §2.3 production config with dev settings refused (exit 1), dev boot healthy; §2.4 129 passed, ruff/mypy clean (commit e5332b8); §2.5 frontend `tsc` clean, vitest 6 passed | PASS |
+| T068 runbook | `docs/RUNBOOK.md` | DONE |
+| Security finding during T067 | a refused startup printed DB credentials in the ValidationError; fixed with `hide_input_in_errors` + test (commit db80ef7) | FIXED |
+| T065 performance | AI first-reply latency measured in the benchmark (M2 p50 1.0 s / p95 1.5 s; G1 0.6 / 5.1 s); lesson-open/resume sampling not re-run tonight | partial |
+| T049, T055, T073, T074, T075 | need T048 (model), human review, content approval, deployment target | **pending Omar** |
+
+Incident, disclosed: during T067 one `alembic upgrade head` ran against Supabase because
+`.env` holds `MIGRATION_DATABASE_URL`. It was a no-op (Supabase was already at `0003`).
+The runbook now warns about it, and every later local migration set both URLs explicitly.
 

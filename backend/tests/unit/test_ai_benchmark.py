@@ -48,7 +48,7 @@ def test_candidates_file_holds_no_keys() -> None:
     text = bench.DEFAULT_CANDIDATES.read_text(encoding="utf-8")
     assert "gsk_" not in text and "AIza" not in text
     candidates = bench.load_candidates()
-    assert {"G1", "G2", "M1", "M2", "mock"} <= set(candidates)
+    assert {"G1", "G2", "M2", "mock"} <= set(candidates)
     for candidate in candidates.values():
         assert candidate.provider == "mock" or candidate.base_url
 

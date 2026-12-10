@@ -263,6 +263,12 @@ its original messages.
 - **FR-019**: System MUST load, on reopening a conversation, its latest rolling
   summary, the last 2–4 messages, and the original lesson/version context.
 - **FR-020**: System MUST update the rolling summary every 5 exchanges.
+- **FR-020a** *(amended by Omar, 2026-12-10, D-17)*: Each AI request MUST include
+  the latest rolling summary plus every message not yet covered by it (at least
+  the last exchange), so no message is lost between the summary and the recent
+  messages. Each refresh MUST merge the previous summary with the new exchanges
+  and keep explained topics, review questions with the student's answers and
+  correctness, confusions, and the last open offer.
 - **FR-021**: System MUST update the long-term learning profile at session end
   only.
 - **FR-022**: System MUST apply a session inactivity timeout that is

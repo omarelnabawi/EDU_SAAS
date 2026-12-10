@@ -49,7 +49,7 @@ benchmark, not an endorsement, and no provider or model is selected here.
 |---|----------|-------|--------------------------------------|
 | G1 | Groq | `openai/gpt-oss-120b` | `AI_PROVIDER=groq` (OpenAI-compatible base URL `https://api.groq.com/openai/v1`, already built in) |
 | G2 | Groq | `qwen/qwen3.8-27b` (preview) | same as G1 |
-| M1 | Gemini | `gemini-3.8-flash` | `AI_PROVIDER=custom` + `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai` |
+| ~~M1~~ | Gemini | ~~`gemini-3.8-flash`~~ **removed by Omar 2026-12-09**: the free-tier daily limit allowed only 4/100 answers | — |
 | M2 | Gemini | `gemini-3.5-flash-lite` | same as M1 |
 
 **Gemini compatibility finding (T070)**: Google documents an OpenAI-compatible

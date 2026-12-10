@@ -216,11 +216,11 @@ async def post_message(
         raise session_expired()
 
     summary = await memory.get_summary(session, conversation.id)
-    window = await memory.recent_window(
+    window = await memory.unsummarized_window(
         session,
         conversation.id,
-        minimum=settings.recent_message_window_min,
-        maximum=settings.recent_message_window_max,
+        covered_through=summary.covered_through_sequence if summary else 0,
+        keep_at_least=settings.recent_message_window_min,
     )
     provider_messages = build_resume_context(
         summary=summary.summary_text if summary else None,

@@ -374,19 +374,19 @@ or credential may be hard-coded or assumed at any point before that approval.
 sourced/generated distinction; a question outside the lesson is declined and
 redirected with zero invented facts.
 
-- [ ] **T045** — Build the AI benchmark harness and evaluation prompt set (answerable, out-of-lesson, borderline, prompt-injection, and age-appropriate-phrasing cases in Arabic) that runs against any candidate provider behind one interface.
+- [x] **T045** — Build the AI benchmark harness and evaluation prompt set (answerable, out-of-lesson, borderline, prompt-injection, and age-appropriate-phrasing cases in Arabic) that runs against any candidate provider behind one interface.
   - **Outcome**: repeatable evaluation, independent of the final provider.
   - **Depends**: T011, T044, T009
   - **Done when**: the harness runs against a stub provider and produces a scored report structure.
   - **Gate**: `[P]`
 
-- [ ] **T046** — Execute the benchmark against the T009 candidate providers/models and capture Arabic quality, decline compliance, latency, and cost per sample.
+- [x] **T046** — Execute the benchmark against the T009 candidate providers/models and capture Arabic quality, decline compliance, latency, and cost per sample.
   - **Outcome**: comparable raw results for Omar's decision.
   - **Depends**: T045, T009
   - **Done when**: results for at least the shortlisted candidates are recorded with the exact prompts and settings used.
   - **Gate**: `[EXT]` — requires candidate-provider access/credentials supplied by Omar; **no credentials are invented**
 
-- [ ] **T047** — Produce the benchmark report with a recommendation and explicit trade-offs (quality vs cost vs data handling) for Omar.
+- [x] **T047** — Produce the benchmark report with a recommendation and explicit trade-offs (quality vs cost vs data handling) for Omar.
   - **Outcome**: decision-ready document.
   - **Depends**: T046
   - **Done when**: the report names no "default" provider and clearly separates measured facts from recommendation.
@@ -446,7 +446,7 @@ redirected with zero invented facts.
   - **Done when**: a full exchange renders in RTL with its label; no voice, upload, or non-text input exists.
   - **Gate**: —
 
-- [ ] **T057** — Verify frontend conversation persistence and resume through the UI (send → navigate away → reopen) and record the result.
+- [x] **T057** — Verify frontend conversation persistence and resume through the UI (send → navigate away → reopen) and record the result.
   - **Outcome**: SC-005 demonstrated end-to-end at the UI layer.
   - **Depends**: T056
   - **Done when**: the reopened conversation shows summary + recent messages and accepts a new message without re-explaining context.
@@ -515,13 +515,13 @@ end-to-end evidence before any release claim.
   - **Done when**: each SC has an explicit pass/fail with evidence; any fail blocks a "complete" claim.
   - **Gate**: —
 
-- [ ] **T067** — Execute the `quickstart.md` runbook verbatim (backend install, migrations, boot, quality gates, frontend run) and report exact commands, outputs, and exit codes.
+- [x] **T067** — Execute the `quickstart.md` runbook verbatim (backend install, migrations, boot, quality gates, frontend run) and report exact commands, outputs, and exit codes.
   - **Outcome**: reproducible onboarding proven now, not assumed.
   - **Depends**: T066, T007
   - **Done when**: the runbook is confirmed accurate or corrected; unexecuted steps are declared unexecuted.
   - **Gate**: `[EXT]`
 
-- [ ] **T068** — Write the deployment/configuration runbook for the backend (build, migrate with the migration role, start with the runtime role, set `API_BASE_URL`), leaving the hosting target explicitly undecided (R-10).
+- [x] **T068** — Write the deployment/configuration runbook for the backend (build, migrate with the migration role, start with the runtime role, set `API_BASE_URL`), leaving the hosting target explicitly undecided (R-10).
   - **Outcome**: provider-neutral operational notes; no invented target.
   - **Depends**: T067
   - **Done when**: the runbook names no hosting vendor and states that R-10 remains an open decision.

@@ -29,3 +29,32 @@ def test_plain_text_falls_back_to_generated() -> None:
     reply = _parse_reply("إجابة بدون صيغة JSON")
     assert reply.grounding == "generated"
     assert "إجابة" in reply.text
+
+
+def test_broken_unicode_escapes_are_recovered() -> None:
+    # Real M2 output from the V1.3 benchmark (invalid "\u06" escape).
+    raw = '{"grounding": "declined_redirect", "answer": "\\u06\\u0647\\u0630\\u0627 خارج الدرس"}'
+    reply = _parse_reply(raw)
+    assert reply.grounding == "declined_redirect"
+    assert reply.text == "هذا خارج الدرس"
+    assert "{" not in reply.text and "\\" not in reply.text
+
+
+def test_unquoted_answer_is_recovered() -> None:
+    raw = '{"grounding": "declined_redirect", "answer":عفوًا يا بني، هذا السؤال خارج الدرس.'
+    reply = _parse_reply(raw)
+    assert reply.grounding == "declined_redirect"
+    assert reply.text == "عفوًا يا بني، هذا السؤال خارج الدرس."
+
+
+def test_stray_backslash_before_arabic_is_dropped() -> None:
+    raw = '{"grounding": "declined_redirect", "answer": "\\عذرًا، هذا خارج الدرس."}'
+    reply = _parse_reply(raw)
+    assert reply.text == "عذرًا، هذا خارج الدرس."
+
+
+def test_markdown_emphasis_is_removed_for_the_plain_text_ui() -> None:
+    answer = "## العبور\nاستخدمت القوات **المضخات المائية**."
+    raw = json.dumps({"grounding": "sourced", "answer": answer})
+    reply = _parse_reply(raw)
+    assert reply.text == "العبور\nاستخدمت القوات المضخات المائية."
