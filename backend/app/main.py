@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.admin import admin_router
 from app.api.dev import router as dev_router
 from app.core.db import Database
 from app.core.errors import ApiError
@@ -77,9 +78,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         headers = {}
         if exc.retry_after:
             headers["Retry-After"] = str(exc.retry_after)
+        error: dict = {"code": exc.code, "message": exc.message}
+        if exc.details:
+            error["details"] = exc.details
         return JSONResponse(
             status_code=exc.status_code,
-            content={"error": {"code": exc.code, "message": exc.message}},
+            content={"error": error},
             headers=headers or None,
         )
 
@@ -106,6 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(conversation_lesson_router, prefix=prefix)
     app.include_router(conversation_router, prefix=prefix)
     app.include_router(dev_router, prefix=prefix)
+    app.include_router(admin_router, prefix=prefix)
 
     return app
 
