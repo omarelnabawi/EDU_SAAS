@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 
+from app.api.admin.paging import PageParams, page
 from app.api.admin.schemas import (
     CountryIn,
     CountryOut,
@@ -47,8 +48,11 @@ def _year(row) -> YearOut:
 
 
 @router.get("/countries")
-async def countries(session: AsyncSession = Depends(get_db)) -> dict:
-    return {"items": [_country(r) for r in await ref.list_countries(session)], "next_cursor": None}
+async def countries(
+    params: PageParams = Depends(), session: AsyncSession = Depends(get_db)
+) -> dict:
+    rows = await ref.list_countries(session)
+    return page(rows, params, text=lambda r: f"{r.code} {r.name_ar}", render=_country)
 
 
 @router.post("/countries", status_code=201, response_model=CountryOut)
@@ -81,10 +85,12 @@ async def archive_country(
 
 @router.get("/curricula")
 async def curricula(
-    country_id: uuid.UUID | None = None, session: AsyncSession = Depends(get_db)
+    country_id: uuid.UUID | None = None,
+    params: PageParams = Depends(),
+    session: AsyncSession = Depends(get_db),
 ) -> dict:
     rows = await ref.list_curricula(session, country_id)
-    return {"items": [_curriculum(r) for r in rows], "next_cursor": None}
+    return page(rows, params, text=lambda r: r.name_ar, render=_curriculum)
 
 
 @router.post("/curricula", status_code=201, response_model=CurriculumOut)
@@ -120,8 +126,8 @@ async def archive_curriculum(
 
 
 @router.get("/academic-years")
-async def years(session: AsyncSession = Depends(get_db)) -> dict:
-    return {"items": [_year(r) for r in await ref.list_years(session)], "next_cursor": None}
+async def years(params: PageParams = Depends(), session: AsyncSession = Depends(get_db)) -> dict:
+    return page(await ref.list_years(session), params, text=lambda r: r.label, render=_year)
 
 
 @router.post("/academic-years", status_code=201, response_model=YearOut)
@@ -147,14 +153,13 @@ async def make_current(
 
 
 @router.get("/grades")
-async def grades(session: AsyncSession = Depends(get_db)) -> dict:
-    rows = await ref.list_grades(session)
-    return {
-        "items": [
-            GradeOut(id=r.id, label=r.label, stage=r.stage, sort_order=r.sort_order) for r in rows
-        ],
-        "next_cursor": None,
-    }
+async def grades(params: PageParams = Depends(), session: AsyncSession = Depends(get_db)) -> dict:
+    return page(
+        await ref.list_grades(session),
+        params,
+        text=lambda r: r.label,
+        render=lambda r: GradeOut(id=r.id, label=r.label, stage=r.stage, sort_order=r.sort_order),
+    )
 
 
 @router.post("/grades", status_code=201, response_model=GradeOut)
@@ -170,12 +175,13 @@ async def create_grade(
 
 
 @router.get("/subjects")
-async def subjects(session: AsyncSession = Depends(get_db)) -> dict:
-    rows = await ref.list_subjects(session)
-    return {
-        "items": [SubjectOut(id=r.id, code=r.code, label=r.label) for r in rows],
-        "next_cursor": None,
-    }
+async def subjects(params: PageParams = Depends(), session: AsyncSession = Depends(get_db)) -> dict:
+    return page(
+        await ref.list_subjects(session),
+        params,
+        text=lambda r: f"{r.code or ''} {r.label}",
+        render=lambda r: SubjectOut(id=r.id, code=r.code, label=r.label),
+    )
 
 
 @router.post("/subjects", status_code=201, response_model=SubjectOut)

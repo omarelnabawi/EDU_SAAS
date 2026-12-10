@@ -324,3 +324,21 @@ async def test_reference_data_and_single_current_year(client, database, admin) -
         "grade.create",
         "subject.create",
     } <= actions
+
+
+@pytest.mark.asyncio
+async def test_admin_lists_support_q_limit_cursor(client, database, admin) -> None:
+    """contracts/api.md Admin conventions (002 T064)."""
+    await seed_world(database)
+    for code, name in (("SA", "السعودية"), ("AE", "الإمارات"), ("JO", "الأردن")):
+        await _ok(
+            await client.post(
+                f"{BASE}/countries", headers=admin, json={"code": code, "name_ar": name}
+            )
+        )
+    first = (await client.get(f"{BASE}/countries?limit=2", headers=admin)).json()
+    assert len(first["items"]) == 2 and first["next_cursor"] == "2"
+    rest = (await client.get(f"{BASE}/countries?limit=2&cursor=2", headers=admin)).json()
+    assert len(rest["items"]) == 2 and rest["next_cursor"] is None
+    found = (await client.get(f"{BASE}/countries?q=jo", headers=admin)).json()["items"]
+    assert [c["code"] for c in found] == ["JO"]

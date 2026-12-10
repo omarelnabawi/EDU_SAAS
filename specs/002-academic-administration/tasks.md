@@ -211,3 +211,14 @@ Phase 1 (gate) → Phase 2 (foundation) → Phase 3 US1 ─┐
 3. Then US2 → US3 → US4. Each ends at a checkpoint with executed tests.
 4. Hand off to OpenCode in phase-sized batches. Claude reviews each batch
    (`/code-review`, pytest/ruff/mypy, frontend checks) before the next starts.
+
+## Phase 9: Convergence
+
+- [ ] T061 Get Omar's approval for the T032 assertion change in `backend/tests/integration/test_identity.py` (two-current-years scenario replaced by "second current year is refused") per SC-007 (contradicts)
+- [x] T062 Refuse enrollment into archived offerings, curricula or countries in `backend/app/modules/enrollment/service.py` and hide archived items from the enrollment pickers per FR-013 (partial)
+- [ ] T063 (SQL written in docs/supabase_roles.sql 2026-12-10; applying it on Supabase is Omar's step) Define the `app_bootstrap` role in `docs/supabase_roles.sql` and apply the append-only revokes (`admin_audit_log`, `enrollment_history`) on Supabase per plan R-7 / T055 (partial)
+- [x] T064 Support `?q=&limit=&cursor=` on every admin list endpoint (countries, curricula, years, grades, subjects, versions, admins, transfer requests) per contracts/api.md "Admin conventions" (partial)
+- [x] T065 Add up/down unit reordering to `frontend/src/app/admin/versions/[id]/page.tsx` using `PUT /offering-subjects/{id}/unit-order` per FR-010 / T041 (partial)
+- [x] T066 Document the extra error codes (`version_incomplete`, `already_revoked`, `reason_required`, `version_not_active`, `order_mismatch`, `year_dates_invalid`, `invalid_kind`) in `contracts/api.md`, or justify them, per plan: contracts (unrequested)
+- [x] T067 Record the previously current academic year in the `academic_year.make_current` audit entry (before/after) per FR-028 (partial)
+

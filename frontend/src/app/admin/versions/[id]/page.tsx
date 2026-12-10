@@ -11,6 +11,7 @@ import type {
   Grade,
   SubjectRef,
   TreeLesson,
+  TreeSubject,
   TreeUnit,
   VersionTree,
 } from "@/lib/admin-types";
@@ -116,6 +117,14 @@ export default function VersionPage() {
     await run(() => adminApi.lessonOrder(unit.id, ids), "تم تغيير الترتيب.");
   }
 
+  async function moveUnit(subject: TreeSubject, index: number, delta: number) {
+    const ids = subject.units.map((u) => u.id);
+    const target = index + delta;
+    if (target < 0 || target >= ids.length) return;
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    await run(() => adminApi.unitOrder(subject.id, ids), "تم تغيير ترتيب الوحدات.");
+  }
+
   return (
     <div className="stack">
       <Link className="btn btn-ghost" href="/admin/structure" style={{ alignSelf: "flex-start" }}>
@@ -147,15 +156,24 @@ export default function VersionPage() {
               {term.subjects.map((subject) => (
                 <div className="tree-level" key={subject.id}>
                   <h4>📘 {subject.label}</h4>
-                  {subject.units.map((unit) => (
+                  {subject.units.map((unit, unitIndex) => (
                     <div className="tree-level" key={unit.id}>
-                      <div className="row" style={{ justifyContent: "space-between" }}>
+                      <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
                         <strong>{unit.title_ar}</strong>
-                        {editable && unit.lessons.length === 0 ? (
-                          <button className="btn btn-ghost" type="button" disabled={busy}
-                            onClick={() => run(() => adminApi.deleteUnit(unit.id), "تم حذف الوحدة.")}>
-                            حذف الوحدة
-                          </button>
+                        {editable ? (
+                          <span className="row" style={{ gap: "0.25rem" }}>
+                            <button className="btn btn-ghost" type="button" aria-label="الوحدة لأعلى"
+                              disabled={busy || unitIndex === 0} onClick={() => moveUnit(subject, unitIndex, -1)}>↑</button>
+                            <button className="btn btn-ghost" type="button" aria-label="الوحدة لأسفل"
+                              disabled={busy || unitIndex === subject.units.length - 1}
+                              onClick={() => moveUnit(subject, unitIndex, 1)}>↓</button>
+                            {unit.lessons.length === 0 ? (
+                              <button className="btn btn-ghost" type="button" disabled={busy}
+                                onClick={() => run(() => adminApi.deleteUnit(unit.id), "تم حذف الوحدة.")}>
+                                حذف الوحدة
+                              </button>
+                            ) : null}
+                          </span>
                         ) : null}
                       </div>
                       <ol className="lesson-list">

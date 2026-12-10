@@ -25,7 +25,13 @@ from app.core.errors import (
 from app.modules.admin.audit import record_audit
 from app.modules.curriculum.admin_reference import save
 from app.modules.curriculum.enums import VersionStatus
-from app.modules.curriculum.models import AcademicOffering, CurriculumVersion, OfferingTerm
+from app.modules.curriculum.models import (
+    AcademicOffering,
+    Country,
+    Curriculum,
+    CurriculumVersion,
+    OfferingTerm,
+)
 from app.modules.enrollment.enums import OPEN_STATUSES, EnrollmentStatus, HistoryAction
 from app.modules.enrollment.models import Enrollment, EnrollmentHistory
 from app.modules.identity.models import Student
@@ -111,6 +117,15 @@ async def enroll(
     version = await session.get(CurriculumVersion, offering.curriculum_version_id)
     if version is None or version.status != VersionStatus.ACTIVE:
         raise unprocessable("version_not_active", "لا يمكن التسجيل في نسخة منهج غير مفعّلة.")
+    curriculum = await session.get(Curriculum, version.curriculum_id)
+    country = await session.get(Country, curriculum.country_id) if curriculum else None
+    if (
+        offering.is_archived
+        or (curriculum and curriculum.is_archived)
+        or (country and country.is_archived)
+    ):
+        # FR-013: archived items are kept for history but closed to new enrollments.
+        raise unprocessable("archived_target", "لا يمكن التسجيل في عنصر مؤرشف.")
     await _term_in_offering(session, active_offering_term_id, offering_id)
     row = Enrollment(
         student_id=student_id,

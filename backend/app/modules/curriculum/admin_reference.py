@@ -183,6 +183,12 @@ async def create_year(
 async def make_current(session: AsyncSession, actor: uuid.UUID, year_id: uuid.UUID) -> AcademicYear:
     """Unset every other current year, then set this one, in one transaction (FR-031)."""
     row = await _get(session, AcademicYear, year_id)
+    previous = [
+        y.label
+        for y in (
+            await session.execute(select(AcademicYear).where(AcademicYear.is_current.is_(True)))
+        ).scalars()
+    ]
     await session.execute(
         update(AcademicYear)
         .where(AcademicYear.is_current.is_(True), AcademicYear.id != year_id)
@@ -197,7 +203,7 @@ async def make_current(session: AsyncSession, actor: uuid.UUID, year_id: uuid.UU
         action="academic_year.make_current",
         entity_type="academic_year",
         entity_id=row.id,
-        changes={"label": row.label},
+        changes={"current": [previous, row.label]},
     )
     return row
 
