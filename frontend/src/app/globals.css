@@ -502,3 +502,7 @@ label {
   font: inherit;
   background: var(--surface);
 }
+/* Dates and timestamps in admin tables must not wrap mid-value (SC-008 review). */
+.table td.meta {
+  white-space: nowrap;
+}
