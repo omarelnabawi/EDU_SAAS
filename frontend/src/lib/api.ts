@@ -79,11 +79,14 @@ async function request<T>(
   return (await response.json()) as T;
 }
 
+function withBody(method: string, body?: unknown): RequestInit {
+  return { method, body: body === undefined ? undefined : JSON.stringify(body) };
+}
+
 export const api = {
   get: <T>(path: string) => request<T>(path),
-  post: <T>(path: string, body?: unknown) =>
-    request<T>(path, {
-      method: "POST",
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }),
+  post: <T>(path: string, body?: unknown) => request<T>(path, withBody("POST", body)),
+  put: <T>(path: string, body?: unknown) => request<T>(path, withBody("PUT", body)),
+  patch: <T>(path: string, body?: unknown) => request<T>(path, withBody("PATCH", body)),
+  del: <T>(path: string) => request<T>(path, { method: "DELETE" }),
 };

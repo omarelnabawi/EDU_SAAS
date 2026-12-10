@@ -63,6 +63,11 @@ obtain an authentication token.
 — only rows where the caller's enrollment is active, the lesson's subject is in
 the caller's context, and `lesson_version.status = published`.
 
+> **002 compatibility (additive, 2026-12-10)**: `academic_context.term_id` now carries
+> the offering term id; new fields `offering_id`, `curriculum_id`, `country_code` are
+> added. New conversation snapshots also gain `offering_term_id`. Old snapshots are never
+> rewritten. See `specs/002-academic-administration/contracts/api.md`.
+
 **Errors**: `403 out_of_academic_context` (also for direct-link access),
 `404 lesson_not_found` for unpublished/nonexistent lessons (no content leak,
 SC-002).

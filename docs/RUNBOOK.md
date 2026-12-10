@@ -61,6 +61,20 @@ The backend container also runs `alembic upgrade head` at start
 (`RUN_MIGRATIONS=true`); in production prefer the explicit step above and set
 `RUN_MIGRATIONS=false` on the runtime container.
 
+### 4b. After 002 migrations (append-only tables, 002 T055)
+
+The runtime role may append to and read the audit log and the enrollment history,
+but never rewrite them. Run once as `postgres` after `0004` is applied:
+
+```sql
+revoke update, delete on public.admin_audit_log from app_backend;
+revoke update, delete on public.enrollment_history from app_backend;
+```
+
+First admin (once, CLI only, never HTTP): `uv run python -m scripts.bootstrap_admin
+--user-id <Supabase auth user id> --email <email>`. It prints the target database
+before writing; check it.
+
 ## 5. Start (runtime role)
 
 ```bash

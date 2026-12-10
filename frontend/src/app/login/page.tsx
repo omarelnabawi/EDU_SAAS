@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Header } from "@/components/Header";
 import { api } from "@/lib/api";
+import { adminApi } from "@/lib/admin-api";
 import { AUTH_MODE, signIn } from "@/lib/auth";
 
 export default function LoginPage() {
@@ -20,6 +21,15 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await signIn(email, password);
+      // Admins go to the admin panel (002); the server decides who is an admin.
+      const isAdmin = await adminApi
+        .me()
+        .then(() => true)
+        .catch(() => false);
+      if (isAdmin) {
+        router.replace("/admin");
+        return;
+      }
       // A dev account needs an enrollment; the API reports it clearly if missing.
       try {
         await api.get("/api/v1/me/context");

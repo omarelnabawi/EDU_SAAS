@@ -13,23 +13,35 @@ from app.core.errors import BadRequest, no_eligible_enrollment
 from app.core.security import AuthenticatedUser
 from app.core.settings import Settings
 from app.modules.curriculum.models import (
+    AcademicOffering,
     AcademicYear,
+    Country,
+    Curriculum,
     CurriculumVersion,
     Grade,
+    OfferingSubject,
+    OfferingTerm,
     Subject,
-    Term,
+    Unit,
 )
-from app.modules.identity.models import Enrollment, Student
+from app.modules.enrollment.models import Enrollment
+from app.modules.identity.models import Student
 
 
 @dataclass
 class ResolvedContext:
+    """Enrollment -> offering -> version + active offering term -> subjects -> units (R-10)."""
+
     enrollment: Enrollment
     academic_year: AcademicYear
     grade: Grade
-    term: Term
+    term: OfferingTerm
     curriculum_version: CurriculumVersion | None
+    offering: AcademicOffering | None = None
+    curriculum: Curriculum | None = None
+    country: Country | None = None
     subjects: list[Subject] = field(default_factory=list)
+    unit_ids: list[uuid.UUID] = field(default_factory=list)
 
     @property
     def subject_ids(self) -> list[uuid.UUID]:
@@ -45,13 +57,18 @@ class ResolvedContext:
             "term_id": str(self.term.id),
             "subject_id": str(self.subjects[0].id) if len(self.subjects) == 1 else None,
             "subject_ids": [str(subject.id) for subject in self.subjects],
+            # Additive in 002 (contracts/api.md, compatibility section).
+            "offering_id": str(self.offering.id) if self.offering else None,
+            "curriculum_id": str(self.curriculum.id) if self.curriculum else None,
+            "country_code": self.country.code if self.country else None,
         }
 
     def as_snapshot(self) -> dict:
         payload = self.as_payload()
         payload["academic_year_label"] = self.academic_year.label
         payload["grade_label"] = self.grade.label
-        payload["term_label"] = self.term.label
+        payload["term_label"] = self.term.label_ar
+        payload["offering_term_id"] = str(self.term.id)
         payload["subject_labels"] = [subject.label for subject in self.subjects]
         payload["enrollment_id"] = str(self.enrollment.id)
         return payload
@@ -84,6 +101,7 @@ async def get_or_create_student(session: AsyncSession, user: AuthenticatedUser) 
 
 
 async def _current_years(session: AsyncSession, settings: Settings) -> list[AcademicYear]:
+    """The admin marks the current year (002 FR-031); there is no settings fallback (R-10)."""
     rows = (
         await session.execute(
             select(AcademicYear).where(AcademicYear.is_current.is_(True)).order_by(
@@ -91,50 +109,43 @@ async def _current_years(session: AsyncSession, settings: Settings) -> list[Acad
             )
         )
     ).scalars().all()
-    if rows:
-        return list(rows)
-    fallback = (
-        await session.execute(
-            select(AcademicYear).where(
-                AcademicYear.label == settings.default_academic_year_label
-            )
-        )
-    ).scalar_one_or_none()
-    return [fallback] if fallback else []
+    return list(rows)
 
 
 async def _build_context(
     session: AsyncSession, enrollment: Enrollment
 ) -> ResolvedContext:
-    academic_year = await session.get(AcademicYear, enrollment.academic_year_id)
-    grade = await session.get(Grade, enrollment.grade_id)
-    term = await session.get(Term, enrollment.term_id)
-    if academic_year is None or grade is None or term is None:  # pragma: no cover - integrity
+    offering = await session.get(AcademicOffering, enrollment.offering_id)
+    term = await session.get(OfferingTerm, enrollment.active_offering_term_id)
+    if offering is None or term is None or term.offering_id != offering.id:  # pragma: no cover
         raise no_eligible_enrollment()
+    academic_year = await session.get(AcademicYear, offering.academic_year_id)
+    grade = await session.get(Grade, offering.grade_id)
+    version = await session.get(CurriculumVersion, offering.curriculum_version_id)
+    if academic_year is None or grade is None or version is None:  # pragma: no cover
+        raise no_eligible_enrollment()
+    curriculum = await session.get(Curriculum, version.curriculum_id)
+    country = await session.get(Country, curriculum.country_id) if curriculum else None
 
-    versions = (
-        await session.execute(
-            select(CurriculumVersion).where(
-                CurriculumVersion.academic_year_id == enrollment.academic_year_id
+    subjects = list(
+        (
+            await session.execute(
+                select(Subject)
+                .join(OfferingSubject, OfferingSubject.subject_id == Subject.id)
+                .where(OfferingSubject.offering_term_id == term.id)
+                .order_by(OfferingSubject.sequence, Subject.label)
             )
-        )
-    ).scalars().all()
-    version = versions[0] if versions else None
-
-    subjects: list[Subject] = []
-    if version is not None:
-        subjects = list(
-            (
-                await session.execute(
-                    select(Subject)
-                    .where(
-                        Subject.grade_id == enrollment.grade_id,
-                        Subject.curriculum_version_id == version.id,
-                    )
-                    .order_by(Subject.label)
-                )
-            ).scalars().all()
-        )
+        ).scalars().all()
+    )
+    unit_ids = list(
+        (
+            await session.execute(
+                select(Unit.id)
+                .join(OfferingSubject, OfferingSubject.id == Unit.offering_subject_id)
+                .where(OfferingSubject.offering_term_id == term.id)
+            )
+        ).scalars().all()
+    )
 
     return ResolvedContext(
         enrollment=enrollment,
@@ -142,7 +153,11 @@ async def _build_context(
         grade=grade,
         term=term,
         curriculum_version=version,
+        offering=offering,
+        curriculum=curriculum,
+        country=country,
         subjects=subjects,
+        unit_ids=unit_ids,
     )
 
 
