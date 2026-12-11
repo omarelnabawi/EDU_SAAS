@@ -1,0 +1,52 @@
+# Render Blueprint: the FastAPI backend on Render's free plan (V2.1).
+# Render dashboard -> New -> Blueprint -> pick this repo. Values marked
+# `sync: false` are asked for once in the dashboard; they are never stored here.
+# The free plan sleeps after ~15 minutes idle; the first request then takes ~1 minute.
+services:
+  - type: web
+    name: edu-saas-api
+    runtime: docker
+    plan: free
+    region: frankfurt # same region as the Supabase project (eu-central-1)
+    branch: main
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: AUTH_MODE
+        value: supabase
+      - key: RUN_MIGRATIONS
+        value: "true"
+      - key: SEED_DEMO_DATA
+        value: "false"
+      - key: DEV_JWT_SECRET
+        generateValue: true
+      # Tutor: Groq first, Gemini when Groq fails (free tiers).
+      - key: AI_PROVIDER
+        value: groq
+      - key: AI_MODEL
+        value: openai/gpt-oss-120b
+      - key: AI_FALLBACK_PROVIDER
+        value: gemini
+      - key: AI_FALLBACK_MODEL
+        value: gemini-3.5-flash-lite
+      # --- secrets: copy from your local .env -------------------------------
+      - key: DATABASE_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # The Vercel address of the frontend, e.g. https://edu-saas.vercel.app
+      - key: CORS_ORIGINS
+        sync: false
