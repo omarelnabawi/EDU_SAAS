@@ -79,10 +79,18 @@ class Settings(BaseSettings):
     recent_message_window_max: int = Field(default=4, ge=1, le=50)
 
     # --- AI (provider selection is an open governance decision R-4) --------
-    ai_provider: Literal["mock", "openai", "groq", "custom"] = "mock"
+    ai_provider: Literal["mock", "openai", "groq", "gemini", "custom"] = "mock"
     ai_model: str = "mock-grounded-v1"
     ai_api_key: str = ""
     ai_base_url: str = ""
+    # Optional second provider, used only when the primary fails (V2.1).
+    ai_fallback_provider: Literal["none", "openai", "groq", "gemini", "custom"] = "none"
+    ai_fallback_model: str = ""
+    ai_fallback_api_key: str = ""
+    ai_fallback_base_url: str = ""
+    # Per-vendor keys; used when AI_API_KEY / AI_FALLBACK_API_KEY are empty.
+    groq_api_key: str = ""
+    gemini_api_key: str = ""
     ai_timeout_seconds: float = Field(default=45.0, gt=0, le=300)
     # Bounded retries for transient provider failures only (429, 5xx, timeouts).
     ai_max_retries: int = Field(default=2, ge=0, le=5)
