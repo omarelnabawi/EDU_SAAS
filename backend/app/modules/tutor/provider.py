@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 import httpx
 
@@ -40,6 +41,8 @@ class TutorProvider(Protocol):
 
 
 _JSON_OBJECT = re.compile(r"\{.*\}", re.DOTALL)
+
+logger = logging.getLogger(__name__)
 
 MAX_BACKOFF_SECONDS = 8.0
 
@@ -170,9 +173,7 @@ class OpenAICompatibleProvider:
                 except (httpx.TimeoutException, httpx.HTTPStatusError) as exc:
                     if attempt >= self.max_retries or not _is_retryable(exc):
                         raise
-                    await asyncio.sleep(
-                        _retry_delay(exc, attempt, self.retry_backoff_seconds)
-                    )
+                    await asyncio.sleep(_retry_delay(exc, attempt, self.retry_backoff_seconds))
                     attempt += 1
 
     async def reply(
@@ -212,31 +213,116 @@ class OpenAICompatibleProvider:
         return raw.strip()
 
 
+class FallbackProvider:
+    """Ask the primary provider; on any failure ask the fallback once (V2.1).
+
+    Typical use: Groq free tier first, Gemini when Groq hits its quota (429) or is down.
+    The primary is built with no retries so the student does not wait twice.
+    """
+
+    def __init__(self, primary: TutorProvider, fallback: TutorProvider) -> None:
+        self.primary = primary
+        self.fallback = fallback
+        self.name = f"{primary.name}+{fallback.name}"
+
+    async def reply(self, **kwargs: Any) -> TutorReply:
+        try:
+            return await self.primary.reply(**kwargs)
+        except Exception as exc:  # noqa: BLE001 - any primary failure moves to the fallback
+            logger.warning(
+                "tutor primary %s failed (%s); using %s",
+                self.primary.name,
+                _describe(exc),
+                self.fallback.name,
+            )
+            return await self.fallback.reply(**kwargs)
+
+    async def summarize(self, **kwargs: Any) -> str:
+        try:
+            return await self.primary.summarize(**kwargs)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "summary primary %s failed (%s); using %s",
+                self.primary.name,
+                _describe(exc),
+                self.fallback.name,
+            )
+            return await self.fallback.summarize(**kwargs)
+
+
+def _describe(exc: Exception) -> str:
+    """Short reason without request bodies or headers (no keys in logs)."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"HTTP {exc.response.status_code}"
+    return type(exc).__name__
+
+
+BASE_URLS = {
+    "openai": "https://api.openai.com/v1",
+    "groq": "https://api.groq.com/openai/v1",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
+}
+
+
+def _vendor_key(settings: Settings, kind: str) -> str:
+    return {"groq": settings.groq_api_key, "gemini": settings.gemini_api_key}.get(kind, "")
+
+
+def _build_remote(
+    settings: Settings,
+    *,
+    kind: str,
+    model: str,
+    api_key: str,
+    base_url: str,
+    label: str,
+    max_retries: int,
+) -> OpenAICompatibleProvider:
+    url = base_url if kind == "custom" else BASE_URLS[kind]
+    if not url:
+        raise RuntimeError(f"{label}_BASE_URL is required when {label}_PROVIDER=custom")
+    key = api_key or _vendor_key(settings, kind)
+    if not key:
+        raise RuntimeError(f"{label}_API_KEY is required when {label}_PROVIDER={kind}")
+    if not model:
+        raise RuntimeError(f"{label}_MODEL is required when {label}_PROVIDER={kind}")
+    return OpenAICompatibleProvider(
+        name=f"{kind}:{model}",
+        base_url=url,
+        api_key=key,
+        model=model,
+        timeout=settings.ai_timeout_seconds,
+        max_retries=max_retries,
+        retry_backoff_seconds=settings.ai_retry_backoff_seconds,
+    )
+
+
 def build_provider(settings: Settings) -> TutorProvider:
     if settings.ai_provider == "mock":
         from app.modules.tutor.mock import MockGroundedProvider
 
         return MockGroundedProvider()
 
-    base_url = {
-        "openai": "https://api.openai.com/v1",
-        "groq": "https://api.groq.com/openai/v1",
-        "custom": settings.ai_base_url,
-    }[settings.ai_provider]
-
-    if not base_url:
-        raise RuntimeError("AI_BASE_URL is required when AI_PROVIDER=custom")
-    if not settings.ai_api_key:
-        raise RuntimeError(
-            f"AI_API_KEY is required when AI_PROVIDER={settings.ai_provider}"
-        )
-
-    return OpenAICompatibleProvider(
-        name=settings.ai_provider,
-        base_url=base_url,
-        api_key=settings.ai_api_key,
+    has_fallback = settings.ai_fallback_provider != "none"
+    primary = _build_remote(
+        settings,
+        kind=settings.ai_provider,
         model=settings.ai_model,
-        timeout=settings.ai_timeout_seconds,
-        max_retries=settings.ai_max_retries,
-        retry_backoff_seconds=settings.ai_retry_backoff_seconds,
+        api_key=settings.ai_api_key,
+        base_url=settings.ai_base_url,
+        label="AI",
+        # With a fallback, fail over at once instead of retrying the primary.
+        max_retries=0 if has_fallback else settings.ai_max_retries,
     )
+    if not has_fallback:
+        return primary
+    fallback = _build_remote(
+        settings,
+        kind=settings.ai_fallback_provider,
+        model=settings.ai_fallback_model,
+        api_key=settings.ai_fallback_api_key,
+        base_url=settings.ai_fallback_base_url,
+        label="AI_FALLBACK",
+        max_retries=settings.ai_max_retries,
+    )
+    return FallbackProvider(primary, fallback)
